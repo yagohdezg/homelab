@@ -1,0 +1,16 @@
+#!/bin/sh
+ACCOUNT="REDACTED_MULLVAD_ACCOUNT"
+devices=$(/run/current-system/sw/bin/mullvad account list-devices --account "$ACCOUNT")
+if [ $? -ne 0 ]; then
+    if [ $(echo "$devices" | wc -l) -ge 6 ]; then
+        echo "Delete old devices from account to make room for new ones" 
+        exit 1
+    fi
+
+    /run/current-system/sw/bin/mullvad account login "$ACCOUNT"
+fi
+
+/run/current-system/sw/bin/mullvad lan set allow
+/run/current-system/sw/bin/mullvad relay set location es mad
+/run/current-system/sw/bin/mullvad connect
+/run/current-system/sw/bin/mullvad auto-connect set on

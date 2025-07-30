@@ -26,10 +26,14 @@ in {
         jq
         vim
         git
+        nut
+	zip
         wget
         unzip
         xclip
+       	yt-dlp
         openssl
+        usbutils
         python312
         python312Packages.uv
         python312Packages.pip
@@ -108,6 +112,28 @@ in {
             echo "== '~/.vscode-server/server-env-setup' SCRIPT END =="
             '';
         };
+    };
+
+
+    environment.etc."nut/passwordFile" = {
+        text = ''
+            admin
+        '';
+    };
+
+    power.ups = {
+        enable = true;
+
+        ups."ups" = {
+            driver = "usbhid-ups";
+            port = "auto";
+        };
+
+        users.upsmon = {
+            passwordFile = "/etc/nut/passwordFile";
+        };
+
+        upsmon.monitor."ups".user = "upsmon";
     };
 
     system.stateVersion = "${NIXOS_VERSION}";
