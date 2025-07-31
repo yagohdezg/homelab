@@ -12,6 +12,7 @@ in {
         ./minecraft.nix
         ./media_server.nix
         ./ups.nix
+        ./observability.nix
     ];
 
     # Use the systemd-boot EFI boot loader.
@@ -21,30 +22,28 @@ in {
     console.keyMap = "es";
     time.timeZone = "Europe/Madrid";
 
-    virtualisation.containers.enable = true;
-    virtualisation.docker.enable = true;
-    # virtualisation.oci-containers.backend = "podman";
-    # virtualisation.podman.enable = true;
-    # virtualisation.podman.dockerCompat = true;
-    # virtualisation.podman.autoPrune.enable = true;
-
+    # Services
+    services.openssh.enable = true;
     networking.firewall.enable = true;
+    virtualisation.docker.enable = true;
+    virtualisation.containers.enable = true;
 
-    users.users.server.linger = true;
-    users.users.server = {
-        uid = 1000;
-        isNormalUser = true;
-        extraGroups = [ "wheel" "docker" ];
-        hashedPassword = "REDACTED_PASSWORD_HASH";
-        openssh.authorizedKeys.keys = [
-            "ssh-ed25519 AAAA... user@host"
-        ];
+    environment.etc."scripts/docker-prepare.sh" = {
+        source = ../scripts/docker-prepare.sh;
+        mode = "100";
     };
 
-    home-manager.users.server.home.stateVersion = "${NIXOS_VERSION}";
+    systemd.services.docker-prepare = {
+        description = "Prepare Docker environment";
+        wantedBy = [ "multi-user.target" "docker.service" ];
+        serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${pkgs.bash}/bin/bash /etc/scripts/docker-prepare.sh";
+        };
+    };
 
-    services.openssh.enable = true;
-    system.userActivationScripts.docker.text = builtins.readFile ../scripts/docker-prepare.sh;
+    # System configuration
+    system.stateVersion = "${NIXOS_VERSION}";
 
     environment.systemPackages = with pkgs; [
         vim
@@ -60,16 +59,21 @@ in {
         docker-compose
     ];
 
-    services.cockpit = {
-        enable = true;
-        port = 9090;
-        settings = {
-            WebService = {
-                AllowUnencrypted = true;
-            };
-        };
+    # User configuration
+    users.users.server.linger = true;
+    users.users.server = {
+        uid = 1000;
+        isNormalUser = true;
+        extraGroups = [ "wheel" "docker" ];
+        hashedPassword = "REDACTED_PASSWORD_HASH";
+        openssh.authorizedKeys.keys = [
+            "ssh-ed25519 AAAA... user@host"
+        ];
     };
 
+    home-manager.users.server.home.stateVersion = "${NIXOS_VERSION}";
+
+    # Graphics configuration
     nixpkgs.config.packageOverrides = pkgs: {
         intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
     };
@@ -83,5 +87,4 @@ in {
     };
     environment.sessionVariables = { LIBVA_DRIVER_NAME = "iHD"; }; # Force intel-media-driver
 
-    system.stateVersion = "${NIXOS_VERSION}";
 }

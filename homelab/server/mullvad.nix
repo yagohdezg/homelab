@@ -16,16 +16,16 @@
         enable = true;
     };
 
-    environment.etc."mullvad-vpn/mullvad-conf.sh" = {
+    environment.etc."scripts/mullvad-conf.sh" = {
         source = ../scripts/mullvad-conf.sh;
-        mode = "700";
+        mode = "100";
     };
 
     systemd.services.mullvad-vpn = {
         description = "Mullvad VPN auto login and connect";
         wantedBy = [ "multi-user.target" ];
         serviceConfig = {
-            ExecStart = "/etc/mullvad-vpn/mullvad-conf.sh";
+            ExecStart = "/etc/scripts/mullvad-conf.sh";
         };
     };
 }

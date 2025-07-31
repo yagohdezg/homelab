@@ -114,27 +114,5 @@ in {
         };
     };
 
-
-    environment.etc."nut/passwordFile" = {
-        text = ''
-            admin
-        '';
-    };
-
-    power.ups = {
-        enable = true;
-
-        ups."ups" = {
-            driver = "usbhid-ups";
-            port = "auto";
-        };
-
-        users.upsmon = {
-            passwordFile = "/etc/nut/passwordFile";
-        };
-
-        upsmon.monitor."ups".user = "upsmon";
-    };
-
     system.stateVersion = "${NIXOS_VERSION}";
 }

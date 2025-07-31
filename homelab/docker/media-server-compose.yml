@@ -1,8 +1,8 @@
 services:
     qbit:
         build:
-            context: ./
-            dockerfile: qbittorrent.Dockerfile
+            context: .
+            dockerfile: ./qbittorrent.Dockerfile
         restart: unless-stopped
         environment:
             - TZ=Europe/madrid
@@ -40,7 +40,6 @@ services:
 
     jackett:
         image: lscr.io/linuxserver/jackett:latest
-        container_name: jackett
         environment:
             - PUID=@UID@
             - PGID=@GID@
@@ -52,7 +51,7 @@ services:
             - 9117:9117
         restart: unless-stopped
         depends_on:
-            - qbit
+            - flaresolverr
         deploy:
             resources:
                 limits:
@@ -61,7 +60,6 @@ services:
 
     sonarr:
         image: ghcr.io/hotio/sonarr:latest
-        container_name: sonarr
         environment:
             - TZ=Etc/UTC
             - PUID=@UID@
@@ -84,7 +82,6 @@ services:
 
     sonarr-anime:
         image: ghcr.io/hotio/sonarr:latest
-        container_name: sonarr-anime
         environment:
             - TZ=Etc/UTC
             - PUID=@UID@
@@ -108,7 +105,6 @@ services:
 
     radarr:
         image: ghcr.io/hotio/radarr:latest
-        container_name: radarr
         environment:
             - TZ=Etc/UTC
             - PUID=@UID@
@@ -131,7 +127,6 @@ services:
 
     flaresolverr:
         image: ghcr.io/flaresolverr/flaresolverr:latest
-        container_name: flaresolverr
         environment:
         - TZ=Europe/madrid
         ports:

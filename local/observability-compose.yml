@@ -1,0 +1,37 @@
+services:
+    prometheus:
+        image: prom/prometheus:latest
+        user: 1000:100
+        volumes:
+            - ./prometheus.yml:/etc/prometheus/prometheus.yml
+            - ./prometheus:/prometheus
+        ports:
+            - "9090:9090"
+        depends_on:
+            - nodeexporter
+
+    grafana:
+        image: grafana/grafana:latest
+        user: 1000:100
+        ports:
+            - "3000:3000"
+        volumes:
+            - ./grafana:/var/lib/grafana
+        environment:
+            - GF_SECURITY_ADMIN_USER=admin
+            - GF_SECURITY_ADMIN_PASSWORD=admin
+        depends_on:
+            - prometheus
+
+    nodeexporter:
+        image: prom/node-exporter:latest
+        restart: unless-stopped
+        pid: "host"
+        volumes:
+            - /proc:/host/proc:ro
+            - /sys:/host/sys:ro
+            - /:/rootfs:ro
+        command:
+            - '--path.procfs=/host/proc'
+            - '--path.sysfs=/host/sys'
+            - '--path.rootfs=/rootfs'
