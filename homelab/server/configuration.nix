@@ -5,7 +5,6 @@ let
 in {
     imports = [
         ./hardware-configuration.nix
-        ((builtins.fetchTarball "https://github.com/nix-community/home-manager/archive/release-${NIXOS_VERSION}.tar.gz") + "/nixos")
         ./mullvad.nix
         ./drives.nix
         ./nextcloud.nix
@@ -27,20 +26,6 @@ in {
     networking.firewall.enable = true;
     virtualisation.docker.enable = true;
     virtualisation.containers.enable = true;
-
-    environment.etc."scripts/docker-prepare.sh" = {
-        source = ../scripts/docker-prepare.sh;
-        mode = "100";
-    };
-
-    systemd.services.docker-prepare = {
-        description = "Prepare Docker environment";
-        wantedBy = [ "multi-user.target" "docker.service" ];
-        serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${pkgs.bash}/bin/bash /etc/scripts/docker-prepare.sh";
-        };
-    };
 
     # System configuration
     system.stateVersion = "${NIXOS_VERSION}";
@@ -70,8 +55,6 @@ in {
             "ssh-ed25519 AAAA... user@host"
         ];
     };
-
-    home-manager.users.server.home.stateVersion = "${NIXOS_VERSION}";
 
     # Graphics configuration
     nixpkgs.config.packageOverrides = pkgs: {

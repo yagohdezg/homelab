@@ -3,7 +3,7 @@
 let 
     UID = toString config.users.users.server.uid;
     GID = toString config.users.groups.users.gid;
-    dockerHome = "${config.users.users.server.home}/build";
+    dockerHome = "/etc/docker";
     dockerCompose = "${dockerHome}/media-server-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 
@@ -14,22 +14,23 @@ in {
         9898
         7878
     ];
-    home-manager.users.server = {
-        home.file."docker/qbittorrent.Dockerfile" = {
-            source = ../docker/qbittorrent.Dockerfile;
+
+    environment.etc."docker/qbittorrent.Dockerfile" = {
+        source = ../docker/qbittorrent.Dockerfile;
+    };
+
+    environment.etc."docker/media-server-compose.yml" = {
+        source = pkgs.replaceVars ../docker/media-server-compose.yml {
+            "UID" = UID;
+            "GID" = GID;
         };
-        home.file."docker/media-server-compose.yml" = {
-            source = pkgs.replaceVars ../docker/media-server-compose.yml {
-                "UID" = UID;
-                "GID" = GID;
-            };
-        };
+        mode = "100";
     };
 
     systemd.services.media-server = {
         enable = true;
         description = "Media server docker service";
-        after = [ "docker.service" ];
+        after = [ "docker-prepare.service" ];
         serviceConfig = {
             Type = "simple";
             ExecStart = "${pkgs.docker}/bin/docker compose --project-name mediaserver -f ${dockerCompose} up";

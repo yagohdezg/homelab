@@ -21,6 +21,8 @@ in {
         autoPrune.enable = true;
     };
 
+    boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
         jq

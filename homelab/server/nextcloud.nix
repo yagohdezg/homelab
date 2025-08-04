@@ -3,12 +3,14 @@
 let 
     UID = toString config.users.users.server.uid;
     GID = toString config.users.groups.users.gid;
-    dockerHome = "${config.users.users.server.home}/build";
+    dockerHome = "/etc/docker";
     dockerCompose = "${dockerHome}/nextcloud-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 8091 ];
-    home-manager.users.server.home.file."docker/nextcloud-compose.yml" = {
+    
+    environment.etc."docker/nextcloud-compose.yml" = {
         source = ../docker/nextcloud-compose.yml;
+        mode = "100";
     };
 
     systemd.services.nextcloud = {
