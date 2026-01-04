@@ -5,10 +5,10 @@ services:
             dockerfile: ./qbittorrent.Dockerfile
         restart: unless-stopped
         environment:
+            - PUID=0
+            - PGID=0
             - TZ=Europe/madrid
             - WEBUI_PORT=8080
-            - PUID=@UID@
-            - PGID=@GID@
         volumes:
             - /home/server/config/qbittorrent:/config
             - /storage/media/downloads:/downloads
@@ -23,16 +23,18 @@ services:
                     memory: 6gb
 
     jellyfin:
-        image: lscr.io/linuxserver/jellyfin:latest
+        image: lscr.io/linuxserver/jellyfin:10.11.4ubu2404-ls10
         restart: 'unless-stopped'
         devices:
             - /dev/dri:/dev/dri
         ports:
             - 8096:8096/tcp
         environment:
+            - PUID=0
+            - PGID=0
+            - LIBVA_DRIVER_NAME=iHD
+            - DOCKER_MODS=linuxserver/mods:jellyfin-opencl-intel
             - JELLYFIN_PublishedServerUrl=http://localhost:8096
-            - PUID=@UID@
-            - PGID=@GID@
         volumes:
             - /home/server/config/jellyfin:/config
             - /home/server/cache/jellyfin:/cache
@@ -41,8 +43,8 @@ services:
     jackett:
         image: lscr.io/linuxserver/jackett:latest
         environment:
-            - PUID=@UID@
-            - PGID=@GID@
+            - PUID=0
+            - PGID=0
             - TZ=Etc/UTC
         volumes:
             - /home/server/config/jackett:/config
@@ -61,9 +63,9 @@ services:
     sonarr:
         image: ghcr.io/hotio/sonarr:latest
         environment:
+            - PUID=0
+            - PGID=0
             - TZ=Etc/UTC
-            - PUID=@UID@
-            - PGID=@GID@
         volumes:
             - /home/server/config/sonarr:/config
             - /storage/media:/data
@@ -83,9 +85,9 @@ services:
     sonarr-anime:
         image: ghcr.io/hotio/sonarr:latest
         environment:
+            - PUID=0
+            - PGID=0
             - TZ=Etc/UTC
-            - PUID=@UID@
-            - PGID=@GID@
             - WEBUI_PORT=9898
         volumes:
             - /home/server/config/sonarr-anime:/config
@@ -106,9 +108,9 @@ services:
     radarr:
         image: ghcr.io/hotio/radarr:latest
         environment:
+            - PUID=0
+            - PGID=0
             - TZ=Etc/UTC
-            - PUID=@UID@
-            - PGID=@GID@
         volumes:
             - /home/server/config/radarr:/config
             - /storage/media:/data
@@ -128,7 +130,9 @@ services:
     flaresolverr:
         image: ghcr.io/flaresolverr/flaresolverr:latest
         environment:
-        - TZ=Europe/madrid
+            - PUID=0
+            - PGID=0
+            - TZ=Europe/madrid
         ports:
             - 8191:8191
         restart: unless-stopped

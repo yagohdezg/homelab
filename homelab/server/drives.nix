@@ -10,9 +10,15 @@ in {
         fsType = "ext4";
     };
 
+    fileSystems."/mnt/disks/disk2" = {
+        device = "UUID=84fc78da-12a6-46c6-a97c-e0d3d89e09d1";
+        fsType = "ext4";
+    };
+
     fileSystems."/storage" = {
         depends = [
             "/mnt/disks/disk1"
+            "/mnt/disks/disk2"
         ];
         fsType = "fuse.mergerfs";
         device = "/mnt/disks/*";

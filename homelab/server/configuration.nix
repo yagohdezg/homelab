@@ -10,8 +10,8 @@ in {
         ./nextcloud.nix
         ./minecraft.nix
         ./media_server.nix
-        ./ups.nix
-        ./observability.nix
+        # ./ups.nix
+        ./observability/observability.nix
     ];
 
     # Use the systemd-boot EFI boot loader.
@@ -24,8 +24,12 @@ in {
     # Services
     services.openssh.enable = true;
     networking.firewall.enable = true;
-    virtualisation.docker.enable = true;
     virtualisation.containers.enable = true;
+    virtualisation.podman = {
+        enable = true;
+        defaultNetwork.settings.dns_enabled = true;
+    };
+    systemd.user.sockets.podman.enable = true;
 
     # System configuration
     system.stateVersion = "${NIXOS_VERSION}";
@@ -38,18 +42,22 @@ in {
         htop
         unzip
         yt-dlp
+        ffmpeg-full
         speedtest-cli
 
-        docker
-        docker-compose
+        podman
+        podman-compose
     ];
+
+    # Group configuration
+    users.groups.containers = { };
 
     # User configuration
     users.users.server.linger = true;
     users.users.server = {
         uid = 1000;
         isNormalUser = true;
-        extraGroups = [ "wheel" "docker" ];
+        extraGroups = [ "wheel" "podman" "video" "render" "containers" ];
         hashedPassword = "REDACTED_PASSWORD_HASH";
         openssh.authorizedKeys.keys = [
             "ssh-ed25519 AAAA... user@host"
@@ -64,8 +72,8 @@ in {
         enable = true;
         extraPackages = with pkgs; [
             intel-media-driver # LIBVA_DRIVER_NAME=iHD
-            intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for Firefox/Chromium)
-            libvdpau-va-gl
+            intel-compute-runtime
+            vpl-gpu-rt
         ];
     };
     environment.sessionVariables = { LIBVA_DRIVER_NAME = "iHD"; }; # Force intel-media-driver

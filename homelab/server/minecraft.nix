@@ -1,15 +1,31 @@
 { config, lib, pkgs, ... }:
 
-{
-    environment.systemPackages = with pkgs; [ jdk21_headless ];
+let 
+    UID = toString config.users.users.server.uid;
+    GID = toString config.users.groups.users.gid;
+    dockerHome = "/etc/images";
+    dockerCompose = "${dockerHome}/minecraft-compose.yml";
+in {
+    networking.firewall.allowedTCPPorts = [ 25565 ];
+    
+    environment.etc."images/minecraft-compose.yml" = {
+        source = ../images/minecraft-compose.yml;
+        mode = "600";
+        user = "server";
+    };
 
-    # networking.firewall.allowedTCPPorts = [ 25565 25566 ];
-    # home-manager.users.server = {
-    #     home.file."docker/minecraft-compose.yml" = {
-    #         source = ../docker/minecraft-compose.yml;
+    # systemd.services.minecraft = {
+    #     enable = true;
+    #     description = "minecraft docker service";
+    #     after = [ "podman.target" ];
+    #     path = with pkgs; [ podman podman-compose ];
+    #     serviceConfig = {
+    #         Type = "simple";
+    #         User = "server";
+    #         ExecStart = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} up";
+    #         ExecStop = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} down";
+    #         Restart = "on-failure";
     #     };
-    #     home.file."docker/minecraft-2-compose.yml" = {
-    #         source = ../docker/minecraft-2-compose.yml;
-    #     };
+    #     wantedBy = [ "multi-user.target" ];
     # };
 }

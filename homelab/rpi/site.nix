@@ -21,8 +21,9 @@
     networking.firewall.allowedTCPPorts = [
         80
         443
-        8096
+        25565
         33782
+        33783
     ];
 
     security.acme = {
@@ -32,6 +33,17 @@
 
     services.nginx = {
         enable = true;
+        clientMaxBodySize = "100G";
+
+        # Minecraft Proxy Pass
+        streamConfig = ''
+            server {
+                listen 0.0.0.0:25565;
+                listen [::]:25565;
+                proxy_pass 192.0.2.2:25565;  # wherever your MC server listens
+            }
+        '';
+
         virtualHosts = {
             "example.com" = {
                 serverName = "example.com";
@@ -43,34 +55,39 @@
                 enableACME = true;
                 forceSSL = true;
                 listen = [
-                    {
-                        addr = "[::]";
-                        port = 33782;
-                        ssl = true;
-                    }
-                    {
-                        addr = "0.0.0.0";
-                        port = 33782;
-                        ssl = true;
-                    }
+                    # IPv6
+                    { addr = "[::]"; port = 33782; ssl = true; }
+
+                    # IPv4
+                    { addr = "0.0.0.0"; port = 33782; ssl = true; }
                 ];
                 locations."/" = {
                     proxyPass = "http://192.0.2.2:8096";
                     proxyWebsockets = true;
+                };
+            };
+            "nextcloud" = {
+                serverName = "example.com";
+                enableACME = true;
+                forceSSL = true;
+                listen = [
+                    # IPv4
+                    { addr = "0.0.0.0"; port = 33783; ssl = true; }
+                ];
+                locations."/" = {
+                    proxyPass = "http://192.0.2.2:8091";
+                    proxyWebsockets = true;
                     extraConfig = ''
                     proxy_pass_request_headers on;
-
                     proxy_set_header Host $host;
+
                     proxy_set_header X-Real-IP $remote_addr;
                     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
                     proxy_set_header X-Forwarded-Proto $scheme;
                     proxy_set_header X-Forwarded-Host $http_host;
 
-                    proxy_set_header Upgrade $http_upgrade;
-                    proxy_set_header Connection $http_connection;
-
+                    # Disable buffering when the nginx proxy gets very resource heavy upon streaming
                     proxy_buffering off;
-
                     add_header "Access-Control-Allow-Origin" "*";
                     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
                     '';

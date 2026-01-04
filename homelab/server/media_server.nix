@@ -3,7 +3,7 @@
 let 
     UID = toString config.users.users.server.uid;
     GID = toString config.users.groups.users.gid;
-    dockerHome = "/etc/docker";
+    dockerHome = "/etc/images";
     dockerCompose = "${dockerHome}/media-server-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 
@@ -15,26 +15,28 @@ in {
         7878
     ];
 
-    environment.etc."docker/qbittorrent.Dockerfile" = {
-        source = ../docker/qbittorrent.Dockerfile;
+    environment.etc."images/qbittorrent.Dockerfile" = {
+        source = ../images/qbittorrent.Dockerfile;
+        mode = "600";
+        user = "server";
     };
 
-    environment.etc."docker/media-server-compose.yml" = {
-        source = pkgs.replaceVars ../docker/media-server-compose.yml {
-            "UID" = UID;
-            "GID" = GID;
-        };
-        mode = "100";
+    environment.etc."images/media-server-compose.yml" = {
+        source = ../images/media-server-compose.yml;
+        mode = "600";
+        user = "server";
     };
 
     systemd.services.media-server = {
         enable = true;
         description = "Media server docker service";
-        after = [ "docker-prepare.service" ];
+        after = [ "podman.target" ];
+        path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
             Type = "simple";
-            ExecStart = "${pkgs.docker}/bin/docker compose --project-name mediaserver -f ${dockerCompose} up";
-            ExecStop = "${pkgs.docker}/bin/docker compose --project-name mediaserver -f ${dockerCompose} down";
+            User = "server";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} down";
             Restart = "on-failure";
         };
         wantedBy = [ "multi-user.target" ];
