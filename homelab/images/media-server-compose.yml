@@ -16,11 +16,6 @@ services:
             - '8080:8080'
             - '6881:6881'
             - '6881:6881/udp'
-        deploy:
-            resources:
-                limits:
-                    cpus: 1
-                    memory: 6gb
 
     jellyfin:
         image: lscr.io/linuxserver/jellyfin:10.11.4ubu2404-ls10
@@ -52,13 +47,6 @@ services:
         ports:
             - 9117:9117
         restart: unless-stopped
-        depends_on:
-            - flaresolverr
-        deploy:
-            resources:
-                limits:
-                    cpus: 0.1
-                    memory: 512mb
 
     sonarr:
         image: ghcr.io/hotio/sonarr:latest
@@ -76,11 +64,6 @@ services:
             - jackett
             - qbit
             - jellyfin
-        deploy:
-            resources:
-                limits:
-                    cpus: 0.2
-                    memory: 512mb
 
     sonarr-anime:
         image: ghcr.io/hotio/sonarr:latest
@@ -99,11 +82,6 @@ services:
             - jackett
             - qbit
             - jellyfin
-        deploy:
-            resources:
-                limits:
-                    cpus: 0.2
-                    memory: 512mb
 
     radarr:
         image: ghcr.io/hotio/radarr:latest
@@ -121,26 +99,6 @@ services:
             - jackett
             - qbit
             - jellyfin
-        deploy:
-            resources:
-                limits:
-                    cpus: 0.2
-                    memory: 512mb
-
-    flaresolverr:
-        image: ghcr.io/flaresolverr/flaresolverr:latest
-        environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Europe/madrid
-        ports:
-            - 8191:8191
-        restart: unless-stopped
-        deploy:
-            resources:
-                limits:
-                    cpus: 0.1
-                    memory: 512mb
 
 networks:
     default:

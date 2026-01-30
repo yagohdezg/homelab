@@ -14,18 +14,18 @@ in {
         user = "server";
     };
 
-    # systemd.services.minecraft = {
-    #     enable = true;
-    #     description = "minecraft docker service";
-    #     after = [ "podman.target" ];
-    #     path = with pkgs; [ podman podman-compose ];
-    #     serviceConfig = {
-    #         Type = "simple";
-    #         User = "server";
-    #         ExecStart = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} up";
-    #         ExecStop = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} down";
-    #         Restart = "on-failure";
-    #     };
-    #     wantedBy = [ "multi-user.target" ];
-    # };
+    systemd.services.minecraft = {
+        enable = true;
+        description = "minecraft docker service";
+        after = [ "podman.target" ];
+        path = with pkgs; [ podman podman-compose ];
+        serviceConfig = {
+            Type = "simple";
+            User = "server";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} down";
+            Restart = "on-failure";
+        };
+        wantedBy = [ "multi-user.target" ];
+    };
 }

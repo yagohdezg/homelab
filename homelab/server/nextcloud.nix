@@ -29,4 +29,24 @@ in {
         };
         wantedBy = [ "multi-user.target" ];
     };
+
+    # Backblaze backup
+    systemd.services.nextcloud-backup = {
+        description = "Nextcloud Backup";
+            serviceConfig = {
+            Type = "oneshot";
+            User = "server";
+            ExecStart = "${pkgs.rclone}/bin/rclone sync /storage/nextcloud b2-nextcloud-crypt:/data --stats 1s --log-file /home/server/logs/nextcloud-backup.log --stats-log-level NOTICE"; 
+        };
+    };
+
+    systemd.timers.nextcloud-backup-timer = {
+        description = "Nextcloud Backup Timer";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnCalendar = "daily";      # Run every day at 00:00:00
+            Persistent = true;         # Run immediately if the system was off at 00:00
+            Unit = "nextcloud-backup.service";
+        };
+    };
 }

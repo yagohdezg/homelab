@@ -10,7 +10,7 @@ in {
         ./nextcloud.nix
         ./minecraft.nix
         ./media_server.nix
-        # ./ups.nix
+        ./ups.nix
         ./observability/observability.nix
     ];
 
@@ -41,6 +41,7 @@ in {
         tree
         htop
         unzip
+        rclone
         yt-dlp
         ffmpeg-full
         speedtest-cli

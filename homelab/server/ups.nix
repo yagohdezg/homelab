@@ -6,50 +6,35 @@
         usbutils
     ];
 
-    environment.etc."nut/passwordFile" = {
-        text = ''
-            admin
-        '';
-    };
-
     power.ups = {
         enable = true;
+        mode = "standalone";
 
-        ups."ups" = {
+        # 1. Hardware Configuration
+        ups.ups = {
             driver = "usbhid-ups";
-            port = "auto";
+            port = "auto"; 
+            description = "Eaton Ellipse ECO";
+            directives = [
+                "vendorid = 0463"
+                "productid = FFFF"
+            ];
         };
 
+        # 2. Server User
+        # 'upsd' needs a user defined so the monitor can connect to it.
         users.upsmon = {
-            passwordFile = "/etc/nut/passwordFile";
+            passwordFile = "/etc/nixos/secrets/upsmon";
+            upsmon = "primary";
         };
 
-        upsmon.monitor."ups".user = "upsmon";
+        # 3. Monitor Client
+        # This watches the server and triggers shutdown.
+        upsmon.monitor.ups = {
+            user = "upsmon";
+            system = "ups@localhost"; # "ups" here matches "ups.ups" above
+            type = "primary";
+            passwordFile = "/etc/nixos/secrets/upsmon";
+        };
     };
-
-    # environment.etc."nut/ups.conf" = {
-    #     text = ''
-    #         [ups]
-    #         driver = "usbhid-ups"
-    #         port = "auto"
-    #         vendorid = "0463"
-    #         productid = "FFFF"
-    #         product = "Ellipse ECO"
-    #         serial = "000000000"
-    #         vendor = "EATON"
-    #     '';
-    # };
-    # environment.etc."nut/nut.conf" = {
-    #     text = ''
-    #         MODE=standalone
-    #     '';
-    # };
-    # environment.etc."nut/upsd.users" = {
-    #     text = ''
-    #         [admin]
-    #         password = "admin"
-    #         actions = SET
-    #         instcmds = ALL
-    #     '';
-    # };
 }

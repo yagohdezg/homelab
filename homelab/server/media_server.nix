@@ -30,11 +30,13 @@ in {
     systemd.services.media-server = {
         enable = true;
         description = "Media server docker service";
-        after = [ "podman.target" ];
+        after = [ "podman.target" "network-online.target" ];
+        wants = [ "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
-            Type = "simple";
+            Type = "oneshot";
             User = "server";
+            ExecStartPre = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} down";
             ExecStart = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} up";
             ExecStop = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} down";
             Restart = "on-failure";

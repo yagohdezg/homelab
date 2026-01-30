@@ -1,8 +1,14 @@
+x-podman:
+  in_pod: false
+
 services:
     data:
-        image: docker.io/library/nextcloud:31.0.8
+        image: docker.io/library/nextcloud:31.0.12
         ports:
             - "8091:80"
+        userns_mode: "keep-id:uid=33,gid=33"
+        sysctls:
+            - net.ipv4.ip_unprivileged_port_start=0
         volumes:
             - /storage/nextcloud/data:/var/www/html/data
             - /home/server/config/nextcloud:/var/www/html
