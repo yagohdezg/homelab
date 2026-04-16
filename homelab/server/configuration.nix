@@ -35,6 +35,7 @@ in {
     system.stateVersion = "${NIXOS_VERSION}";
 
     environment.systemPackages = with pkgs; [
+        jq
         vim
         git
         wget
@@ -42,6 +43,7 @@ in {
         htop
         unzip
         rclone
+        restic
         yt-dlp
         ffmpeg-full
         speedtest-cli

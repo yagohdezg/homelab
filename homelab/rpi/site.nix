@@ -21,10 +21,9 @@
     networking.firewall.allowedTCPPorts = [
         80
         443
-        25565
         33782
         33783
-    ];
+    ] ++ (pkgs.lib.range 25565 25570);
 
     security.acme = {
         acceptTerms = true;
@@ -42,7 +41,24 @@
                 listen [::]:25565;
                 proxy_pass 192.0.2.2:25565;  # wherever your MC server listens
             }
+            server {
+                listen 0.0.0.0:25566;
+                listen [::]:25566;
+                proxy_pass 192.0.2.2:25566;  # wherever your MC server listens
+            }
         '';
+        # let
+        # # Function to create a server block for a specific port
+        # mkMcProxy = port: ''
+        #     server {
+        #         listen 0.0.0.0:${toString port};
+        #         listen [::]:${toString port};
+        #         proxy_pass 192.0.2.2:${toString port};
+        #     }
+        # '';
+        # in builtins.concatStringsSep "\n" (
+        #     map mkMcProxy (pkgs.lib.range 25565 25570)
+        # );
 
         virtualHosts = {
             "example.com" = {

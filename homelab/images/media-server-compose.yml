@@ -1,46 +1,32 @@
 services:
-    qbit:
+    qbittorrent:
         build:
             context: .
             dockerfile: ./qbittorrent.Dockerfile
-        restart: unless-stopped
         environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Europe/madrid
-            - WEBUI_PORT=8080
+            - QBT_LEGAL_NOTICE=confirm
         volumes:
             - /home/server/config/qbittorrent:/config
             - /storage/media/downloads:/downloads
-        ports:
-            - '8080:8080'
-            - '6881:6881'
-            - '6881:6881/udp'
+        network_mode: "host"
+        restart: unless-stopped
 
     jellyfin:
-        image: lscr.io/linuxserver/jellyfin:10.11.4ubu2404-ls10
-        restart: 'unless-stopped'
+        image: docker.io/jellyfin/jellyfin:10.11.4
         devices:
             - /dev/dri:/dev/dri
         ports:
-            - 8096:8096/tcp
+            - 8096:8096
         environment:
-            - PUID=0
-            - PGID=0
-            - LIBVA_DRIVER_NAME=iHD
-            - DOCKER_MODS=linuxserver/mods:jellyfin-opencl-intel
             - JELLYFIN_PublishedServerUrl=http://localhost:8096
         volumes:
             - /home/server/config/jellyfin:/config
             - /home/server/cache/jellyfin:/cache
-            - /storage/media/library:/media
+            - /storage/media/library:/media:ro
+        restart: unless-stopped
 
     jackett:
         image: lscr.io/linuxserver/jackett:latest
-        environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Etc/UTC
         volumes:
             - /home/server/config/jackett:/config
             - /storage/media/downloads:/downloads
@@ -49,11 +35,7 @@ services:
         restart: unless-stopped
 
     sonarr:
-        image: ghcr.io/hotio/sonarr:latest
-        environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Etc/UTC
+        image: lscr.io/linuxserver/sonarr:latest
         volumes:
             - /home/server/config/sonarr:/config
             - /storage/media:/data
@@ -62,16 +44,11 @@ services:
         restart: unless-stopped
         depends_on:
             - jackett
-            - qbit
+            - qbittorrent
             - jellyfin
 
     sonarr-anime:
-        image: ghcr.io/hotio/sonarr:latest
-        environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Etc/UTC
-            - WEBUI_PORT=9898
+        image: lscr.io/linuxserver/sonarr:latest
         volumes:
             - /home/server/config/sonarr-anime:/config
             - /storage/media:/data
@@ -80,15 +57,11 @@ services:
         restart: unless-stopped
         depends_on:
             - jackett
-            - qbit
+            - qbittorrent
             - jellyfin
 
     radarr:
-        image: ghcr.io/hotio/radarr:latest
-        environment:
-            - PUID=0
-            - PGID=0
-            - TZ=Etc/UTC
+        image: lscr.io/linuxserver/radarr:latest
         volumes:
             - /home/server/config/radarr:/config
             - /storage/media:/data
@@ -97,9 +70,24 @@ services:
         restart: unless-stopped
         depends_on:
             - jackett
-            - qbit
+            - qbittorrent
             - jellyfin
 
-networks:
-    default:
-        driver: bridge
+    dispatcharr:
+        image: ghcr.io/dispatcharr/dispatcharr:latest
+        devices:
+            - /dev/dri:/dev/dri
+        user: "0:0"
+        environment:
+            - DISPATCHARR_ENV=aio
+            - REDIS_HOST=localhost
+            - CELERY_BROKER_URL=redis://localhost:6379/0
+            - DISPATCHARR_LOG_LEVEL=info
+        volumes:
+            - /home/server/data/dispatcharr:/data
+        ports:
+            - 9191:9191
+        depends_on:
+            - jellyfin
+        restart: unless-stopped
+

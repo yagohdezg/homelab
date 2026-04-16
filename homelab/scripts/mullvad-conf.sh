@@ -11,6 +11,6 @@ if [ $? -ne 0 ]; then
 fi
 
 /run/current-system/sw/bin/mullvad lan set allow
-/run/current-system/sw/bin/mullvad relay set location es mad
+/run/current-system/sw/bin/mullvad relay set location es
 /run/current-system/sw/bin/mullvad connect
 /run/current-system/sw/bin/mullvad auto-connect set on

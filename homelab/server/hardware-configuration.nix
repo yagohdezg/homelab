@@ -13,6 +13,10 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
+  boot.kernelParams = [ 
+    "i915.enable_guc=2" 
+  ];
+
   fileSystems."/" =
     { device = "/dev/disk/by-uuid/e2b2f094-a55e-42e1-8196-3b2987b94eee";
       fsType = "ext4";

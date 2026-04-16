@@ -6,7 +6,7 @@ let
     dockerHome = "/etc/images";
     dockerCompose = "${dockerHome}/minecraft-compose.yml";
 in {
-    networking.firewall.allowedTCPPorts = [ 25565 ];
+    networking.firewall.allowedTCPPorts = (pkgs.lib.range 25565 25570);
     
     environment.etc."images/minecraft-compose.yml" = {
         source = ../images/minecraft-compose.yml;

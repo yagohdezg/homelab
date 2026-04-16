@@ -18,6 +18,20 @@ services:
                 limits:
                     cpus: 4
                     memory: 8gb
+    
+    minecraft-2:
+        image: itzg/minecraft-server
+        tty: true
+        stdin_open: true
+        ports:
+            - "25566:25565"
+        environment:
+            EULA: "TRUE"
+            TYPE: "VANILLA"
+            VERSION: "LATEST"
+            INIT_MEMORY: 1G
+        volumes:
+            - /home/server/minecraft/2026_02_vanilla_2:/data:U
 
     # minecraft:
     #     image: itzg/minecraft-server

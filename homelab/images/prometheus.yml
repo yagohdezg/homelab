@@ -12,6 +12,15 @@ scrape_configs:
       - targets: ['localhost:9100']
         labels:
           service: 'server'
+
+  - job_name: 'server-ups'
+    metrics_path: /ups_metrics
+    params:
+      target: [ups]
+    static_configs:
+      - targets: ['localhost:9101']
+        labels:
+          service: 'server'
   
   - job_name: 'server-podman'
     static_configs:

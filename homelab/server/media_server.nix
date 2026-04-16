@@ -13,6 +13,7 @@ in {
         8989
         9898
         7878
+        9191
     ];
 
     environment.etc."images/qbittorrent.Dockerfile" = {
@@ -34,12 +35,15 @@ in {
         wants = [ "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
-            Type = "oneshot";
+            Type = "simple";
             User = "server";
-            ExecStartPre = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name mediaserver -f ${dockerCompose} down";
+            
+            # The '-' ignores errors if the environment is already clean
+            ExecStartPre = "-${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} down";
             Restart = "on-failure";
+            TimeoutStopSec = "60"; 
         };
         wantedBy = [ "multi-user.target" ];
     };

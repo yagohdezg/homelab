@@ -30,17 +30,23 @@ in {
         wantedBy = [ "multi-user.target" ];
     };
 
-    # Backblaze backup
+    # Nextcloud backup
     systemd.services.nextcloud-backup = {
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        path = with pkgs; [ restic rclone ];
         description = "Nextcloud Backup";
             serviceConfig = {
-            Type = "oneshot";
-            User = "server";
-            ExecStart = "${pkgs.rclone}/bin/rclone sync /storage/nextcloud b2-nextcloud-crypt:/data --stats 1s --log-file /home/server/logs/nextcloud-backup.log --stats-log-level NOTICE"; 
-        };
+                Type = "oneshot";
+                User = "server";
+                ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p /home/server/logs";
+                ExecStart = "${pkgs.restic}/bin/restic -r rclone:gdrive-nextcloud:/nextcloud backup /storage/nextcloud --read-concurrency 8 -vv --password-file /etc/nixos/secrets/restic-nextcloud";
+                StandardOutput = "file:/home/server/logs/restic-backup.log";
+                StandardError = "inherit";
+            };
     };
 
-    systemd.timers.nextcloud-backup-timer = {
+    systemd.timers.nextcloud-backup = {
         description = "Nextcloud Backup Timer";
         wantedBy = [ "timers.target" ];
         timerConfig = {

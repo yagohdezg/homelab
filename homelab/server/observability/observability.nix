@@ -9,6 +9,7 @@ in {
         3000
         9090
         9100
+        9101
         9882
     ];
 
@@ -34,11 +35,20 @@ in {
     };
 
     # Prometheus Node Exporter
-    services.prometheus.exporters.node = {
-        enable = true;
-        port = 9100;
-        listenAddress = "0.0.0.0";
-        enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
+    services.prometheus.exporters = {
+        node = {
+            enable = true;
+            port = 9100;
+            listenAddress = "0.0.0.0";
+            enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
+        };
+
+        nut = {
+            enable = true;
+            port = 9101;
+            listenAddress = "0.0.0.0";
+            nutServer = "0.0.0.0";
+        };
     };
 
     environment.etc."images/prometheus.yml" = {

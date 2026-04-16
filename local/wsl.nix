@@ -22,6 +22,7 @@ in {
         enable = true;
         defaultNetwork.settings.dns_enabled = true;
     };
+    systemd.user.sockets.podman.enable = true;
     # virtualisation.docker = {
     #     enable = true;
     #     enableOnBoot = true;
@@ -75,6 +76,7 @@ in {
         unzip
         xclip
         podman
+        podman-compose
        	yt-dlp
         ffmpeg
         openssl
@@ -86,7 +88,7 @@ in {
 
     users.users.azazel = {
         isNormalUser = true;
-        extraGroups = [ "wheel" "audio" ];
+        extraGroups = [ "wheel" "audio" "podman" ];
         hashedPassword = "REDACTED_PASSWORD_HASH";
     };
 
