@@ -47,7 +47,7 @@ in {
             enable = true;
             port = 9101;
             listenAddress = "0.0.0.0";
-            nutServer = "0.0.0.0";
+            nutServer = "127.0.0.1";
         };
     };
 

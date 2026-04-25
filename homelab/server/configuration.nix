@@ -21,6 +21,8 @@ in {
     console.keyMap = "es";
     time.timeZone = "Europe/Madrid";
 
+    networking.firewall.trustedInterfaces = [ "podman0" ];
+
     # Services
     services.openssh.enable = true;
     networking.firewall.enable = true;

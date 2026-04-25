@@ -102,8 +102,8 @@ in {
                 # Add your custom bash aliases and settings
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '
-                alias switch_server="sudo nixos-rebuild -I nixos-config=./homelab/server/configuration.nix --build-host server@192.0.2.2 --target-host server@192.0.2.2 --use-remote-sudo switch"
-                alias switch_rpi="sudo nixos-rebuild -I nixos-config=./homelab/rpi/configuration.nix --build-host rpi@192.0.2.1 --target-host rpi@192.0.2.1 --use-remote-sudo switch"
+                alias switch_server="sudo nixos-rebuild -I nixos-config=./homelab/server/configuration.nix --build-host server@192.0.2.2 --target-host server@192.0.2.2 --sudo --ask-sudo-password switch"
+                alias switch_rpi="sudo nixos-rebuild -I nixos-config=./homelab/rpi/configuration.nix --build-host rpi@192.0.2.1 --target-host rpi@192.0.2.1 --sudo --ask-sudo-password switch"
 
                 # Color CLI and add git support
                 NO_FORMAT="\[\033[0m\]"

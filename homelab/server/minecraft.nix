@@ -22,8 +22,8 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name minecraft -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name minecraft -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name minecraft -f ${dockerCompose} down";
             Restart = "on-failure";
         };
         wantedBy = [ "multi-user.target" ];
