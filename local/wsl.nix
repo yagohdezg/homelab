@@ -1,14 +1,15 @@
 { config, lib, pkgs, ... }:
 
 let
-    NIXOS_VERSION = "25.05";
+    NIXOS_VERSION = "25.11";
     unstable = import <nixos-unstable> {};
 in {
     imports = [
         # include NixOS-WSL modules
         <nixos-wsl/modules>
         ((builtins.fetchTarball "https://github.com/nix-community/home-manager/archive/release-${NIXOS_VERSION}.tar.gz") + "/nixos")
-        ./nvidia.nix
+        (fetchTarball "https://github.com/nix-community/nixos-vscode-server/tarball/master")
+	./nvidia.nix
     ];    
 
     wsl = {
@@ -35,7 +36,15 @@ in {
     # };
 
     nixpkgs.config.allowUnfree = true;
-    nix.settings.experimental-features = [ "nix-command" "flakes" ];
+    nix.settings = {
+      experimental-features = [ "nix-command" "flakes" ];
+      # Required for WSL: kernel rejects Nix's seccomp BPF programs.
+      # sandbox controls chroot isolation; filter-syscalls is a separate
+      # seccomp filter applied to builders even when sandbox = false.
+      sandbox = false;
+      filter-syscalls = false;
+      trusted-users = [ "root" "azazel" ];
+    };
 
     boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
@@ -45,7 +54,7 @@ in {
         pulse.enable = true;
     };
     security.rtkit.enable = true;
-
+	services.vscode-server.enable = true;
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
         unstable.gdal
@@ -70,6 +79,7 @@ in {
         vim
         git
         bun
+        nodejs_20
         nut
 	    zip
         wget
@@ -102,8 +112,11 @@ in {
                 # Add your custom bash aliases and settings
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '
-                alias switch_server="sudo nixos-rebuild -I nixos-config=./homelab/server/configuration.nix --build-host server@192.0.2.2 --target-host server@192.0.2.2 --sudo --ask-sudo-password switch"
-                alias switch_rpi="sudo nixos-rebuild -I nixos-config=./homelab/rpi/configuration.nix --build-host rpi@192.0.2.1 --target-host rpi@192.0.2.1 --sudo --ask-sudo-password switch"
+                alias switch_server="sudo nixos-rebuild --flake .#server --target-host server@192.0.2.2 --use-remote-sudo switch"
+                alias switch_rpi="sudo nixos-rebuild --flake .#rpi --target-host rpi@192.0.2.1 --sudo switch"
+                alias deploy_server="nix run .#deploy-rs -- .#server"
+                alias deploy_rpi="nix run .#deploy-rs -- .#rpi"
+                alias deploy_all="nix run .#deploy-rs -- .#rpi .#server"
 
                 # Color CLI and add git support
                 NO_FORMAT="\[\033[0m\]"
@@ -122,6 +135,8 @@ in {
 
                 PS1="$GREEN$PINK\u$LILAC@$GOLD\h: $CYAN\w $LILAC\$(git_prompt)$NO_FORMAT\$ "
                 alias test="echo ${ toString config.users.users.azazel.uid }:${ toString config.users.groups.users.gid }"
+
+                export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
             '';
         };
     };

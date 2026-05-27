@@ -4,7 +4,7 @@ let
     UID = toString config.users.users.server.uid;
     GID = toString config.users.groups.users.gid;
     dockerHome = "/etc/images";
-    dockerCompose = "${dockerHome}/media-server-compose.yml";
+    dockerCompose = "/etc/images/media-server-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 
         8080 
@@ -14,6 +14,7 @@ in {
         9898
         7878
         9191
+        7476
     ];
 
     environment.etc."images/qbittorrent.Dockerfile" = {
@@ -31,8 +32,8 @@ in {
     systemd.services.media-server = {
         enable = true;
         description = "Media server docker service";
-        after = [ "podman.target" "network-online.target" ];
         wants = [ "network-online.target" ];
+        after = [ "podman.target" "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
             Type = "simple";

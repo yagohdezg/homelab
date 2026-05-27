@@ -10,8 +10,8 @@ services:
             TYPE: "NEOFORGE"
             VERSION: "1.21.1"
             NEOFORGE_VERSION: "21.1.227"
-            INIT_MEMORY: 2G
-            MAX_MEMORY: 8G
+            INIT_MEMORY: 12G
+            MAX_MEMORY: 12G
         volumes:
             - /home/server/minecraft/2026_04_neoforge:/data:U
     # minecraft:

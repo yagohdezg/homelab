@@ -11,6 +11,19 @@ services:
         network_mode: "host"
         restart: unless-stopped
 
+    qui:
+        image: ghcr.io/autobrr/qui:latest
+        container_name: qui
+        environment:
+            - TZ=Europe/Madrid
+        volumes:
+            - /home/server/config/qui:/config
+        ports:
+            - 7476:7476
+        depends_on:
+            - qbittorrent
+        restart: unless-stopped
+
     jellyfin:
         image: docker.io/jellyfin/jellyfin:10.11.4
         devices:

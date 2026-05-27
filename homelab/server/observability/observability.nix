@@ -51,8 +51,8 @@ in {
         };
     };
 
-    environment.etc."images/prometheus.yml" = {
-        source = ../../images/prometheus.yml;
+    environment.etc."config/prometheus.yml" = {
+        source = ../../config/prometheus.yml;
         mode = "644";
         user = "server";
     };
@@ -66,7 +66,8 @@ in {
     systemd.services.observability = {
         enable = true;
         description = "Observability docker service";
-        after = [ "podman.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "podman.target" "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
             Type = "simple";

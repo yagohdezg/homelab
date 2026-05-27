@@ -18,7 +18,8 @@ in {
     systemd.services.nextcloud = {
         enable = true;
         description = "Nextcloud docker service";
-        after = [ "podman.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "podman.target" "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
         serviceConfig = {
             Type = "simple";

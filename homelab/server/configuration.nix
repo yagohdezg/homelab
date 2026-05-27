@@ -12,6 +12,7 @@ in {
         ./media_server.nix
         ./ups.nix
         ./observability/observability.nix
+        ./home-assistant.nix
     ];
 
     # Use the systemd-boot EFI boot loader.
@@ -24,6 +25,7 @@ in {
     networking.firewall.trustedInterfaces = [ "podman0" ];
 
     # Services
+    programs.nix-ld.enable = true;
     services.openssh.enable = true;
     networking.firewall.enable = true;
     virtualisation.containers.enable = true;
@@ -35,6 +37,8 @@ in {
 
     # System configuration
     system.stateVersion = "${NIXOS_VERSION}";
+
+    nix.settings.trusted-users = [ "server" ];
 
     environment.systemPackages = with pkgs; [
         jq
@@ -68,6 +72,11 @@ in {
             "ssh-ed25519 AAAA... user@host"
         ];
     };
+
+    security.sudo.extraRules = [{
+        users = [ "server" ];
+        commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
+    }];
 
     # Graphics configuration
     nixpkgs.config.packageOverrides = pkgs: {

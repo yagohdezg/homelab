@@ -6,13 +6,14 @@
         source = ../scripts/dns_update.py;
     };
 
-    systemd.services.dns-update = {
+systemd.services.dns-update = {
         enable = true;
         description = "example.com DNS update service";
         after = [ "network.service" ];
+        path = [ pkgs.uv pkgs.python3 ];
         serviceConfig = {
             Type = "simple";
-            ExecStart = "/run/current-system/sw/bin/python3 /etc/scripts/dns_update.py example.com";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project /etc/scripts/dns_update.py example.com";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -107,6 +108,19 @@
                     add_header "Access-Control-Allow-Origin" "*";
                     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
                     '';
+                };
+            };
+            "home-assistant" = {
+                serverName = "example.com";
+                enableACME = true;
+                forceSSL = true;
+                listen = [
+                    # IPv4
+                    { addr = "0.0.0.0"; port = 33784; ssl = true; }
+                ];
+                locations."/" = {
+                    proxyPass = "http://192.0.2.2:8123";
+                    proxyWebsockets = true;
                 };
             };
         };

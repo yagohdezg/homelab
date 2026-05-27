@@ -3,8 +3,12 @@ services:
         image: docker.io/prom/prometheus:latest
         network_mode: host
         volumes:
-            - /etc/images/prometheus.yml:/etc/prometheus/prometheus.yml
+            - /etc/config/prometheus.yml:/etc/prometheus/prometheus.yml
             - /home/server/data/prometheus:/prometheus:U
+        command:
+            - '--config.file=/etc/prometheus/prometheus.yml'
+            - '--storage.tsdb.path=/prometheus'
+            - '--storage.tsdb.retention.time=365d'
 
     grafana:
         image: docker.io/grafana/grafana:latest

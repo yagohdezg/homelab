@@ -8,7 +8,7 @@ pkgs.buildGoModule rec {
     owner = "containers";
     repo = "prometheus-podman-exporter";
     rev = "v${version}";
-    hash = "sha256-5+1rGe9xv0ZVkmLr7pCteuN1DA+oozi/GSyQlQikrWA=";
+    hash = "sha256-/nVdoYChdJb8+I36EhN0MgnmRFR0dSzt0FI39BziaJA=";
   };
 
   vendorHash = null;

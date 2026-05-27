@@ -1,0 +1,47 @@
+services:
+    frigate:
+        image: ghcr.io/blakeblackshear/frigate:stable
+        restart: unless-stopped
+        
+        shm_size: "128mb"
+        devices:
+            - /dev/dri:/dev/dri
+        
+        environment:
+            - TZ=Europe/Madrid
+        
+        volumes:
+            - /home/server/config/frigate:/config
+            - /etc/config/frigate.yml:/config/config.yml:ro
+            - /home/server/data/frigate:/media/frigate
+            - type: tmpfs
+              target: /tmp/cache
+              tmpfs:
+                  size: 1000000000
+
+        ports:
+            - "8971:8971"
+            - "8554:8554"
+            - "8555:8555/tcp"
+            - "8555:8555/udp"
+
+    home-assistant:
+        image: ghcr.io/home-assistant/home-assistant:stable
+        environment:
+            - TZ=Europe/Madrid
+        volumes:
+            - /home/server/config/home-assistant:/config
+            - /run/dbus:/run/dbus:ro
+        restart: unless-stopped
+        ports:
+            - "8123:8123"
+
+    mqtt:
+        image: docker.io/library/eclipse-mosquitto:2
+        restart: unless-stopped
+        volumes:
+        - /home/server/config/mosquitto:/mosquitto/config
+        - /home/server/data/mosquitto:/mosquitto/data
+        - /home/server/logs/mosquitto:/mosquitto/log
+        ports:
+        - "1883:1883"
