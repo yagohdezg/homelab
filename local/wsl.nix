@@ -48,6 +48,14 @@ in {
 
     boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
+    nix.distributedBuilds = true;
+    nix.buildMachines = [{
+        hostName = "localhost";
+        systems = [ "x86_64-linux" "aarch64-linux" ];
+        maxJobs = 4;
+        supportedFeatures = [ "nixos-test" "benchmark" "big-parallel" "kvm" ];
+    }];
+
     services.pipewire = {
         enable = true;
         alsa.enable = true;
