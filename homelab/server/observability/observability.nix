@@ -1,8 +1,7 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, rpiHost, ... }:
 
 let 
-    dockerHome = "/etc/images";
-    dockerCompose = "${dockerHome}/observability-compose.yml";
+    dockerCompose = "/etc/images/observability-compose.yml";
     podmanExporter = pkgs.callPackage ./podman-exporter.nix { };
 in {
     networking.firewall.allowedTCPPorts = [ 
@@ -52,7 +51,9 @@ in {
     };
 
     environment.etc."config/prometheus.yml" = {
-        source = ../../config/prometheus.yml;
+        source = pkgs.replaceVars ../../config/prometheus.yml {
+            rpiHost = rpiHost;
+        };
         mode = "644";
         user = "server";
     };

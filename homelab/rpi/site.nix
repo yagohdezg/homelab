@@ -6,7 +6,7 @@
         source = ../scripts/dns_update.py;
     };
 
-systemd.services.dns-update = {
+    systemd.services.dns-update = {
         enable = true;
         description = "example.com DNS update service";
         after = [ "network.service" ];
@@ -95,18 +95,18 @@ systemd.services.dns-update = {
                     proxyPass = "http://192.0.2.2:8091";
                     proxyWebsockets = true;
                     extraConfig = ''
-                    proxy_pass_request_headers on;
-                    proxy_set_header Host $host;
+                        proxy_pass_request_headers on;
+                        proxy_set_header Host $host;
 
-                    proxy_set_header X-Real-IP $remote_addr;
-                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto $scheme;
-                    proxy_set_header X-Forwarded-Host $http_host;
+                        proxy_set_header X-Real-IP $remote_addr;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto $scheme;
+                        proxy_set_header X-Forwarded-Host $http_host;
 
-                    # Disable buffering when the nginx proxy gets very resource heavy upon streaming
-                    proxy_buffering off;
-                    add_header "Access-Control-Allow-Origin" "*";
-                    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+                        # Disable buffering when the nginx proxy gets very resource heavy upon streaming
+                        proxy_buffering off;
+                        add_header "Access-Control-Allow-Origin" "*";
+                        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
                     '';
                 };
             };

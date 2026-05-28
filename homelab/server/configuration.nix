@@ -1,20 +1,8 @@
 { config, lib, pkgs, ... }:
 
-let 
-    NIXOS_VERSION = "24.11";
-in {
-    imports = [
-        ./hardware-configuration.nix
-        ./mullvad.nix
-        ./drives.nix
-        ./nextcloud.nix
-        ./minecraft.nix
-        ./media_server.nix
-        ./ups.nix
-        ./observability/observability.nix
-        ./home-assistant.nix
-    ];
-
+{
+    system.stateVersion = "24.11";
+    
     # Use the systemd-boot EFI boot loader.
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
@@ -35,27 +23,15 @@ in {
     };
     systemd.user.sockets.podman.enable = true;
 
-    # System configuration
-    system.stateVersion = "${NIXOS_VERSION}";
-
     nix.settings.trusted-users = [ "server" ];
 
     environment.systemPackages = with pkgs; [
-        jq
-        vim
-        git
-        wget
-        tree
-        htop
-        unzip
-        rclone
-        restic
+        jq vim git wget tree htop unzip ffmpeg-full
+        podman podman-compose
+        rclone restic
         yt-dlp
-        ffmpeg-full
         speedtest-cli
 
-        podman
-        podman-compose
     ];
 
     # Group configuration

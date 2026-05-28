@@ -1,15 +1,14 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, rpiHost, ... }:
 
 let 
-    UID = toString config.users.users.server.uid;
-    GID = toString config.users.groups.users.gid;
-    dockerHome = "/etc/images";
-    dockerCompose = "${dockerHome}/nextcloud-compose.yml";
+    dockerCompose = "/etc/images/nextcloud-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 8091 8092 ];
     
     environment.etc."images/nextcloud-compose.yml" = {
-        source = ../images/nextcloud-compose.yml;
+        source = pkgs.replaceVars ../images/nextcloud-compose.yml {
+            rpiHost = rpiHost;
+        };
         mode = "640";
         user = "root";
         group = "containers";

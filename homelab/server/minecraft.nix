@@ -1,10 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
-    UID = toString config.users.users.server.uid;
-    GID = toString config.users.groups.users.gid;
-    dockerHome = "/etc/images";
-    dockerCompose = "${dockerHome}/minecraft-compose.yml";
+    dockerCompose = "/etc/images/minecraft-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = (pkgs.lib.range 25565 25570);
 

@@ -1,9 +1,6 @@
 { config, lib, pkgs, ... }:
 
 let 
-    UID = toString config.users.users.server.uid;
-    GID = toString config.users.groups.users.gid;
-    dockerHome = "/etc/images";
     dockerCompose = "/etc/images/media-server-compose.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 

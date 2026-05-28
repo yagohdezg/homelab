@@ -23,6 +23,7 @@ services:
             - NC_skeletondirectory=
             - OVERWRITEHOST=example.com:33783
             - OVERWRITEPROTOCOL=https
+            - TRUSTED_PROXIES=@rpiHost@
         depends_on:
             - db
             - redis
