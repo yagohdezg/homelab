@@ -33,7 +33,7 @@ in {
     services.vscode-server.enable = true;
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
-        jq vim git zip wget unzip xclip ffmpeg podman podman-compose
+        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
         bun nodejs_20
         uv python314
     ];

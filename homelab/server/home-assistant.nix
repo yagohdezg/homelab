@@ -21,6 +21,12 @@ in {
         user = "server";
     };
 
+    environment.etc."config/mosquitto.conf" = {
+        source = ../config/mosquitto.conf;
+        mode = "600";
+        user = "server";
+    };
+
     environment.etc."images/home-assistant.yml" = {
         source = ../images/home-assistant.yml;
         mode = "600";

@@ -24,6 +24,7 @@
         443
         33782
         33783
+        33784
     ] ++ (pkgs.lib.range 25565 25570);
 
     security.acme = {

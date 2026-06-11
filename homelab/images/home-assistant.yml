@@ -43,5 +43,6 @@ services:
         - /home/server/config/mosquitto:/mosquitto/config
         - /home/server/data/mosquitto:/mosquitto/data
         - /home/server/logs/mosquitto:/mosquitto/log
+        - /etc/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
         ports:
         - "1883:1883"
