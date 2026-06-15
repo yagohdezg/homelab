@@ -13,7 +13,7 @@
         path = [ pkgs.uv pkgs.python3 ];
         serviceConfig = {
             Type = "simple";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project /etc/scripts/dns_update.py example.com";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project /etc/scripts/dns_update.py example.com office.example.com";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -25,6 +25,7 @@
         33782
         33783
         33784
+        33785
     ] ++ (pkgs.lib.range 25565 25570);
 
     security.acme = {
@@ -122,6 +123,32 @@
                 locations."/" = {
                     proxyPass = "http://192.0.2.2:8123";
                     proxyWebsockets = true;
+                };
+            };
+            "onlyoffice" = {
+                serverName = "office.example.com";
+                enableACME = true;
+                forceSSL = true;
+                listen = [
+                    { addr = "0.0.0.0"; port = 33785; ssl = true; }
+                ];
+                locations."/" = {
+                    proxyPass = "http://192.0.2.2:8093";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        proxy_set_header Upgrade $http_upgrade;
+                        proxy_set_header Host $host;
+                        proxy_set_header X-Real-IP $remote_addr;
+                        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto $scheme;
+                        proxy_set_header X-Forwarded-Host $http_host;
+                        client_max_body_size 100G;
+                        proxy_connect_timeout 3600s;
+                        proxy_read_timeout 3600s;
+                        proxy_send_timeout 3600s;
+                        proxy_buffering off;
+                        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+                    '';
                 };
             };
         };

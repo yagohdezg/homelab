@@ -1,13 +1,14 @@
-{ config, lib, pkgs, rpiHost, ... }:
+{ config, lib, pkgs, rpiHost, onlyofficeJwtSecret, ... }:
 
 let 
     dockerCompose = "/etc/images/nextcloud-compose.yml";
 in {
-    networking.firewall.allowedTCPPorts = [ 8091 8092 ];
+    networking.firewall.allowedTCPPorts = [ 8091 8092 8093 ];
     
     environment.etc."images/nextcloud-compose.yml" = {
         source = pkgs.replaceVars ../images/nextcloud-compose.yml {
             rpiHost = rpiHost;
+            onlyofficeJwtSecret = onlyofficeJwtSecret;
         };
         mode = "640";
         user = "root";

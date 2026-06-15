@@ -9,6 +9,7 @@
     let
         rpiHost = "192.0.2.1";
         rpiUser = "rpi";
+        onlyofficeJwtSecret = (import ./homelab/secrets/onlyoffice.nix).onlyofficeJwtSecret;
     in {
         nixosConfigurations = {
             rpi = nixpkgs.lib.nixosSystem {
@@ -21,7 +22,7 @@
                 ];
             };
             server = nixpkgs.lib.nixosSystem {
-                specialArgs = { inherit rpiUser rpiHost; };
+                specialArgs = { inherit rpiUser rpiHost onlyofficeJwtSecret; };
                 system = "x86_64-linux";
                 modules = [
                     ./homelab/server/configuration.nix

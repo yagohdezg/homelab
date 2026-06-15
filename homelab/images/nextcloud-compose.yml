@@ -43,3 +43,14 @@ services:
     redis:
         image: docker.io/library/redis:7-alpine
         restart: unless-stopped
+
+    onlyoffice:
+        image: docker.io/onlyoffice/documentserver:7.4
+        ports:
+            - "8093:80"
+        volumes:
+            - /home/server/data/onlyoffice/db:/var/lib/onlyoffice
+        environment:
+            - JWT_ENABLED=true
+            - JWT_SECRET=@onlyofficeJwtSecret@
+            - ONLYOFFICE_HTTPS_HSTS_ENABLED=false
