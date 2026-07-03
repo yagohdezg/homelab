@@ -17,6 +17,6 @@ services:
             - /home/server/data/grafana:/var/lib/grafana:U
         environment:
             - GF_SECURITY_ADMIN_USER=admin
-            - GF_SECURITY_ADMIN_PASSWORD=admin
+            - GF_SECURITY_ADMIN_PASSWORD=@grafanaAdminPassword@
         depends_on:
             - prometheus

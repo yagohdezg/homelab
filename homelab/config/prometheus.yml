@@ -28,9 +28,9 @@ scrape_configs:
         labels:
           service: 'server-podman'
 
-  - job_name: 'rpi'
+  - job_name: 'mac-mini'
     static_configs:
-      - targets: ['@rpiHost@:9100']
+      - targets: ['@macMiniHost@:9100']
         labels:
-          service: 'rpi'
+          service: 'mac-mini'
     

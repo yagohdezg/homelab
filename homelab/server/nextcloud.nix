@@ -1,20 +1,34 @@
-{ config, lib, pkgs, rpiHost, onlyofficeJwtSecret, ... }:
+{ config, lib, pkgs, macMiniHost, ... }:
 
-let 
-    dockerCompose = "/etc/images/nextcloud-compose.yml";
-in {
-    networking.firewall.allowedTCPPorts = [ 8091 8092 8093 ];
-    
-    environment.etc."images/nextcloud-compose.yml" = {
-        source = pkgs.replaceVars ../images/nextcloud-compose.yml {
-            rpiHost = rpiHost;
-            onlyofficeJwtSecret = onlyofficeJwtSecret;
-        };
-        mode = "640";
-        user = "root";
-        group = "containers";
+{
+    networking.firewall.allowedTCPPorts = [ 8091 8093 ];
+
+    sops.secrets."nextcloud/onlyoffice_jwt" = {};
+    sops.secrets."nextcloud/mysql_password" = {};
+    sops.secrets."nextcloud/myqsl_root_password" = {};
+    sops.secrets."nextcloud/admin_password" = {};
+    sops.templates."nextcloud-compose.yml" = {
+        content = builtins.replaceStrings
+            [ 
+                "@macMiniHost@"
+                "@onlyofficeJwtSecret@"
+                "@mysqlPassword@"
+                "@mysqlRootPassword@"
+                "@nextcloudAdminPassword@"
+            ]
+            [
+                macMiniHost
+                config.sops.placeholder."nextcloud/onlyoffice_jwt"
+                config.sops.placeholder."nextcloud/mysql_password"
+                config.sops.placeholder."nextcloud/myqsl_root_password"
+                config.sops.placeholder."nextcloud/admin_password"
+            ]
+            (builtins.readFile ../images/nextcloud-compose.yml);
+        
+        mode = "0400";
+        owner = "server";
     };
-
+    
     systemd.services.nextcloud = {
         enable = true;
         description = "Nextcloud docker service";
@@ -24,8 +38,8 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name nextcloud -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name nextcloud -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name nextcloud -f ${config.sops.templates."nextcloud-compose.yml".path} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name nextcloud -f ${config.sops.templates."nextcloud-compose.yml".path} down";
             Restart = "on-failure";
         };
         wantedBy = [ "multi-user.target" ];

@@ -1,35 +1,52 @@
 {
     inputs = {
         nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-        # nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-        nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+        nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
+
+        # Secrets
+        sops-nix.url = "github:Mic92/sops-nix";
+        sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+
+        # Apple Silicon (Mac Mini)
+        nixos-apple-silicon.url = "github:tpwrules/nixos-apple-silicon";
+        # nixos-apple-silicon.inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
-    outputs = { self, nixpkgs, nixos-hardware, ... }:
+    outputs = { self, nixpkgs, nixpkgs-stable, sops-nix, nixos-hardware, nixos-apple-silicon, ... }:
     let
-        rpiHost = "192.0.2.1";
-        rpiUser = "rpi";
-        onlyofficeJwtSecret = (import ./homelab/secrets/onlyoffice.nix).onlyofficeJwtSecret;
+        macMiniHost = "192.0.2.1";
+
+        sopsModule = ({ ... }: {
+            sops.defaultSopsFile = ./secrets.yaml;
+            sops.defaultSopsFormat = "yaml";
+            sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+        });
     in {
         nixosConfigurations = {
-            rpi = nixpkgs.lib.nixosSystem {
-                specialArgs = { inherit rpiUser rpiHost; };
+            mac-mini = nixpkgs-stable.lib.nixosSystem {
                 system = "aarch64-linux";
                 modules = [
-                    nixos-hardware.nixosModules.raspberry-pi-4
-                    ./homelab/rpi/configuration.nix
-                    ./homelab/rpi/site.nix
+                    sops-nix.nixosModules.sops
+                    sopsModule
+                    nixos-apple-silicon.nixosModules.apple-silicon-support
+                    ./homelab/mac-mini/configuration.nix
+                    ./homelab/mac-mini/hardware-configuration.nix
+                    ./homelab/mac-mini/site.nix
                 ];
             };
+
             server = nixpkgs.lib.nixosSystem {
-                specialArgs = { inherit rpiUser rpiHost onlyofficeJwtSecret; };
+                specialArgs = { inherit macMiniHost; };
                 system = "x86_64-linux";
                 modules = [
+                    sops-nix.nixosModules.sops
+                    sopsModule
                     ./homelab/server/configuration.nix
                     ./homelab/server/hardware-configuration.nix
                     ./homelab/server/mullvad.nix
                     ./homelab/server/drives.nix
                     ./homelab/server/nextcloud.nix
+                    ./homelab/server/sure.nix
                     ./homelab/server/minecraft.nix
                     ./homelab/server/media_server.nix
                     ./homelab/server/ups.nix
@@ -37,6 +54,6 @@
                     ./homelab/server/home-assistant.nix
                 ];
             };
-        }; 
+        };
     };
 }

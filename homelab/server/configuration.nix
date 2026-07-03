@@ -2,7 +2,7 @@
 
 {
     system.stateVersion = "24.11";
-    
+
     # Use the systemd-boot EFI boot loader.
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
@@ -14,7 +14,6 @@
 
     # Services
     programs.nix-ld.enable = true;
-    services.openssh.enable = true;
     networking.firewall.enable = true;
     virtualisation.containers.enable = true;
     virtualisation.podman = {
@@ -23,7 +22,35 @@
     };
     systemd.user.sockets.podman.enable = true;
 
-    nix.settings.trusted-users = [ "server" ];
+    # Networking & Security
+    services.openssh = {
+        enable = true;
+        listenAddresses = [ { addr = "192.0.2.2"; } ];
+        settings = {
+            PasswordAuthentication = false;
+            PermitRootLogin = "prohibit-password";
+            KbdInteractiveAuthentication = false;
+            MaxAuthTries = 3;
+        };
+    };
+    services.fail2ban = {
+        enable = true;
+        bantime = "24h";
+        maxretry = 3;
+    };
+
+    nix = {
+        gc = {
+            automatic = true;
+            dates = "weekly";
+            options = "--delete-older-than 14d";
+        };
+        settings = {
+            trusted-users = [ "server" ];
+            auto-optimise-store = true;
+            experimental-features = [ "nix-command" "flakes" ];
+        };
+    };
 
     environment.systemPackages = with pkgs; [
         jq vim git wget tree htop unzip ffmpeg-full

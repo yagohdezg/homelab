@@ -1,7 +1,6 @@
-{ config, lib, pkgs, rpiHost, ... }:
+{ config, lib, pkgs, macMiniHost, ... }:
 
 let 
-    dockerCompose = "/etc/images/observability-compose.yml";
     podmanExporter = pkgs.callPackage ./podman-exporter.nix { };
 in {
     networking.firewall.allowedTCPPorts = [ 
@@ -52,16 +51,20 @@ in {
 
     environment.etc."config/prometheus.yml" = {
         source = pkgs.replaceVars ../../config/prometheus.yml {
-            rpiHost = rpiHost;
+            macMiniHost = macMiniHost;
         };
         mode = "644";
         user = "server";
     };
 
-    environment.etc."images/observability-compose.yml" = {
-        source = ../../images/observability-compose.yml;
-        mode = "600";
-        user = "server";
+    sops.secrets.grafana_admin_password = {};
+    sops.templates."observability-compose.yml" = {
+        content = builtins.replaceStrings
+            [ "@grafanaAdminPassword" ]
+            [ config.sops.placeholder.grafana_admin_password ]
+            (builtins.readFile ../../images/observability-compose.yml);
+        mode = "0400";
+        owner = "server";
     };
 
     systemd.services.observability = {
@@ -73,8 +76,8 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name observability -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name observability -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name observability -f ${config.sops.templates."observability-compose.yml".path} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name observability -f ${config.sops.templates."observability-compose.yml".path} down";
             Restart = "on-failure";
         };
         wantedBy = [ "multi-user.target" ];

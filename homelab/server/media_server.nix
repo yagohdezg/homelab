@@ -12,6 +12,9 @@ in {
         7878
         9191
         7476
+        5055
+        2468
+        6767
     ];
 
     environment.etc."images/qbittorrent.Dockerfile" = {
@@ -22,6 +25,12 @@ in {
 
     environment.etc."images/media-server-compose.yml" = {
         source = ../images/media-server-compose.yml;
+        mode = "600";
+        user = "server";
+    };
+
+    environment.etc."config/cross-seed.js" = {
+        source = ../config/cross-seed.js;
         mode = "600";
         user = "server";
     };

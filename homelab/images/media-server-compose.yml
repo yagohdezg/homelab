@@ -38,6 +38,17 @@ services:
             - /storage/media/library:/media:ro
         restart: unless-stopped
 
+    jellyseerr:
+        image: docker.io/seerr/seerr:latest
+        environment:
+        - LOG_LEVEL=info
+        - TZ=Etc/UTC
+        ports:
+            - 5055:5055
+        volumes:
+            - /home/server/config/jellyseerr:/app/config
+        restart: unless-stopped
+
     jackett:
         image: lscr.io/linuxserver/jackett:latest
         volumes:
@@ -86,21 +97,30 @@ services:
             - qbittorrent
             - jellyfin
 
-    dispatcharr:
-        image: ghcr.io/dispatcharr/dispatcharr:latest
-        devices:
-            - /dev/dri:/dev/dri
-        user: "0:0"
+    bazarr:
+        image: lscr.io/linuxserver/bazarr:latest
         environment:
-            - DISPATCHARR_ENV=aio
-            - REDIS_HOST=localhost
-            - CELERY_BROKER_URL=redis://localhost:6379/0
-            - DISPATCHARR_LOG_LEVEL=info
+            - TZ=Europe/Madrid
         volumes:
-            - /home/server/data/dispatcharr:/data
+            - /home/server/config/bazarr:/config
+            - /storage/media:/data
         ports:
-            - 9191:9191
-        depends_on:
-            - jellyfin
+            - 6767:6767
         restart: unless-stopped
 
+    cross-seed:
+        image: crossseed/cross-seed:latest
+        ports:
+            - 2468:2468
+        volumes:
+            - /home/server/config/cross-seed:/config
+            - /etc/config/cross-seed.js:/config/config.js:ro
+            - /home/server/config/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro
+            - /storage/media/downloads:/downloads
+        command: daemon
+        depends_on:
+            - qbittorrent
+            - radarr
+            - sonarr
+            - sonarr-anime
+            - jackett
