@@ -5,6 +5,12 @@
     # boot.kernelPackages is set by nixos-apple-silicon's apple-silicon-support module
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = false;
+    # m1n1's EFI variable store is read-only; canTouchEfiVariables=false only
+    # adds --no-variables to bootctl, but bootctl still does an EFI variable
+    # write elsewhere (e.g. random-seed bookkeeping) and hard-fails with
+    # "Failed to create EFI Boot variable entry: Read-only file system".
+    # --graceful makes bootctl ignore that failure instead of aborting switch.
+    boot.loader.systemd-boot.graceful = true;
 
     # Asahi firmware was extracted by the installer into /boot/asahi and persists
     # there across reboots. Disabling extraction avoids the path being evaluated
