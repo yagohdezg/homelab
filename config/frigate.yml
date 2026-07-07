@@ -1,0 +1,23 @@
+mqtt:
+    enabled: True
+
+go2rtc:
+    streams:
+        ezviz_cam:
+            - rtsp://REDACTED@192.0.2.4:554/h264_stream
+        ezviz_cam_sub:
+            - rtsp://REDACTED@192.0.2.4:554/Streaming/channels/102
+cameras:
+    ezviz_cam:
+        ffmpeg:
+            inputs:
+                - path: rtsp://127.0.0.1:8554/ezviz_cam_sub
+                  roles:
+                    - detect
+                - path: rtsp://127.0.0.1:8554/ezviz_cam
+                  roles:
+                    - record
+        detect:
+            width: 640
+            height: 480
+            fps: 5
