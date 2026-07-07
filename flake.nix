@@ -29,12 +29,12 @@
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
-                    ./config/config.nix
                     nixos-apple-silicon.nixosModules.apple-silicon-support
+                    ./config.nix
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
-                    ./homelab/mac-mini/site.nix
-                    ./homelab/mac-mini/llm.nix
+                    ./modules/site.nix
+                    ./modules/llm.nix
                 ];
             };
 
@@ -43,18 +43,17 @@
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
-                    ./config/config.nix
+                    ./config.nix
                     ./homelab/server/configuration.nix
                     ./homelab/server/hardware-configuration.nix
-                    ./homelab/server/mullvad.nix
-                    ./homelab/server/drives.nix
-                    ./homelab/server/nextcloud.nix
-                    ./homelab/server/sure.nix
-                    ./homelab/server/minecraft.nix
-                    ./homelab/server/media_server.nix
-                    ./homelab/server/ups.nix
-                    ./homelab/server/observability/observability.nix
-                    ./homelab/server/home-assistant.nix
+                    ./modules/mullvad.nix
+                    ./modules/drives.nix
+                    ./modules/nextcloud.nix
+                    ./modules/sure.nix
+                    ./modules/media_server.nix
+                    ./modules/ups.nix
+                    ./modules/observability/observability.nix
+                    ./modules/home-assistant.nix
                 ];
             };
         };

@@ -1,8 +1,8 @@
 { config, lib, pkgs, ... }:
 
 let 
-    dockerCompose = "/etc/images/mediaserver-compose.yml";
     projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
+    dockerCompose = "/etc/images/${projectName}.yml";
 in {
     networking.firewall.allowedTCPPorts = [ 
         8080 

@@ -1,9 +1,8 @@
 { config, lib, pkgs, ... }:
 
 let
-    cfg = config.homelab;
     siteDns = config.sops.placeholder."site/dns";
-    serverIp = cfg.hosts.server.ip;
+    serverIp = config.homelab.hosts.server.ip;
 in {
     # DNS Update Service
     environment.etc."scripts/dns_update.py" = {
@@ -68,18 +67,18 @@ in {
         '';
 
         # Minecraft Proxy Pass
-        streamConfig = ''
-            server {
-                listen 0.0.0.0:25565;
-                listen [::]:25565;
-                proxy_pass ${serverIp}:25565;
-            }
-            server {
-                listen 0.0.0.0:25566;
-                listen [::]:25566;
-                proxy_pass ${serverIp}:25566;
-            }
-        '';
+        # streamConfig = ''
+        #     server {
+        #         listen 0.0.0.0:25565;
+        #         listen [::]:25565;
+        #         proxy_pass ${serverIp}:25565;
+        #     }
+        #     server {
+        #         listen 0.0.0.0:25566;
+        #         listen [::]:25566;
+        #         proxy_pass ${serverIp}:25566;
+        #     }
+        # '';
 
         virtualHosts = {
             "${siteDns}" = {

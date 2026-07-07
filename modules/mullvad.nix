@@ -1,14 +1,12 @@
 { config, lib, pkgs, ... }:
 
-let
-    cfg = config.homelab.services.mullvad;
-in {
+{
     environment.systemPackages = with pkgs; [
         mullvad
         mullvad-vpn
         wireguard-tools
     ];
-    networking.nameservers = cfg.dns;
+    networking.nameservers = config.homelab.services.mullvad.dns;
     networking.wireguard.enable = true;
     networking.firewall.checkReversePath = "loose";
 
@@ -18,7 +16,7 @@ in {
             DNSSEC = "true";
             Domains = [ "~." ];
             DNSOverTLS = "true";
-            FallbackDNS = cfg.dns;
+            FallbackDNS = config.homelab.services.mullvad.dns;
         };
     };
 

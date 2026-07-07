@@ -25,30 +25,4 @@ in {
             Restart = "no";
         };
     };
-
-    # systemd.timers.minecraft-start = {
-    #     description = "Start minecraft daily at 9am";
-    #     timerConfig = {
-    #         OnCalendar = "*-*-* 09:00:00";
-    #         Unit = "minecraft.service";
-    #     };
-    #     wantedBy = [ "timers.target" ];
-    # };
-
-    # systemd.services.minecraft-stop = {
-    #     description = "Stop minecraft at 10pm";
-    #     after = [ "minecraft.service" ];
-    #     serviceConfig = {
-    #         Type = "oneshot";
-    #         ExecStart = "${pkgs.systemd}/bin/systemctl stop minecraft.service";
-    #     };
-    # };
-
-    # systemd.timers.minecraft-stop = {
-    #     description = "Stop minecraft daily at 10pm";
-    #     timerConfig = {
-    #         OnCalendar = "*-*-* 22:00:00";
-    #     };
-    #     wantedBy = [ "timers.target" ];
-    # };
 }

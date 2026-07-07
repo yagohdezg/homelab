@@ -6,8 +6,8 @@ services:
         environment:
             - QBT_LEGAL_NOTICE=confirm
         volumes:
-            - /home/server/config/qbittorrent:/config
-            - /storage/media/downloads:/downloads
+            - @configDir@/qbittorrent:/config
+            - @dataDir@/downloads:/downloads
         network_mode: "host"
         restart: unless-stopped
 
@@ -15,9 +15,9 @@ services:
         image: ghcr.io/autobrr/qui:latest
         container_name: qui
         environment:
-            - TZ=Europe/Madrid
+            - TZ=@timezone@
         volumes:
-            - /home/server/config/qui:/config
+            - @configDir@/qui:/config
         ports:
             - 7476:7476
         depends_on:
@@ -33,9 +33,9 @@ services:
         environment:
             - JELLYFIN_PublishedServerUrl=http://localhost:8096
         volumes:
-            - /home/server/config/jellyfin:/config
-            - /home/server/cache/jellyfin:/cache
-            - /storage/media/library:/media:ro
+            - @configDir@/jellyfin:/config
+            - @cacheDir@/jellyfin:/cache
+            - @dataDir@/library:/media:ro
         restart: unless-stopped
 
     jellyseerr:
@@ -46,14 +46,14 @@ services:
         ports:
             - 5055:5055
         volumes:
-            - /home/server/config/jellyseerr:/app/config
+            - @configDir@/jellyseerr:/app/config
         restart: unless-stopped
 
     jackett:
         image: lscr.io/linuxserver/jackett:latest
         volumes:
-            - /home/server/config/jackett:/config
-            - /storage/media/downloads:/downloads
+            - @configDir@/jackett:/config
+            - @dataDir@/downloads:/downloads
         ports:
             - 9117:9117
         restart: unless-stopped
@@ -61,8 +61,8 @@ services:
     sonarr:
         image: lscr.io/linuxserver/sonarr:latest
         volumes:
-            - /home/server/config/sonarr:/config
-            - /storage/media:/data
+            - @configDir@/sonarr:/config
+            - @dataDir@:/data
         ports:
             - 8989:8989
         restart: unless-stopped
@@ -74,8 +74,8 @@ services:
     sonarr-anime:
         image: lscr.io/linuxserver/sonarr:latest
         volumes:
-            - /home/server/config/sonarr-anime:/config
-            - /storage/media:/data
+            - @configDir@/sonarr-anime:/config
+            - @dataDir@:/data
         ports:
             - 9898:9898
         restart: unless-stopped
@@ -87,8 +87,8 @@ services:
     radarr:
         image: lscr.io/linuxserver/radarr:latest
         volumes:
-            - /home/server/config/radarr:/config
-            - /storage/media:/data
+            - @configDir@/radarr:/config
+            - @dataDir@:/data
         ports:
             - 7878:7878
         restart: unless-stopped
@@ -100,10 +100,10 @@ services:
     bazarr:
         image: lscr.io/linuxserver/bazarr:latest
         environment:
-            - TZ=Europe/Madrid
+            - TZ=@timezone@
         volumes:
-            - /home/server/config/bazarr:/config
-            - /storage/media:/data
+            - @configDir@/bazarr:/config
+            - @dataDir@:/data
         ports:
             - 6767:6767
         restart: unless-stopped
@@ -113,10 +113,10 @@ services:
         ports:
             - 2468:2468
         volumes:
-            - /home/server/config/cross-seed:/config
-            - /etc/config/cross-seed.js:/config/config.js:ro
-            - /home/server/config/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro
-            - /storage/media/downloads:/downloads
+            - @configDir@/cross-seed:/config
+            - @crossSeedConf@:/config/config.js:ro
+            - @configDir@/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro
+            - @dataDir@/downloads:/downloads
         command: daemon
         depends_on:
             - qbittorrent
