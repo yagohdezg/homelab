@@ -1,6 +1,8 @@
 { config, lib, pkgs, ... }:
 
 let
+    hcl = config.homelab;
+    llmCfg = hcl.services.llm;
     # Qwen 2.5 3B Instruct — Q4_K_M quant (~2.2 GB)
     modelFile = pkgs.fetchurl {
         name = "Qwen2.5-3B-Instruct-Q4_K_M.gguf";
@@ -18,7 +20,7 @@ in
 
         serviceConfig = {
             # Single-model execution mapping your JSON fields directly to CLI flags.
-            ExecStart = "${pkgs.llama-cpp}/bin/llama-server --model ${modelFile} --alias qwen --host 0.0.0.0 --port 8090 --ctx-size 4096 --batch-size 512 --threads 4 --n-gpu-layers 99";
+            ExecStart = "${pkgs.llama-cpp}/bin/llama-server --model ${modelFile} --alias qwen --host ${hcl.hosts.server.ip} --port 8090 --ctx-size ${toString llmCfg.ctxSize} --batch-size ${toString llmCfg.batchSize} --threads ${toString llmCfg.threads} --n-gpu-layers ${toString llmCfg.nGpuLayers}";
 
             Restart = "on-failure";
             RestartSec = 10;

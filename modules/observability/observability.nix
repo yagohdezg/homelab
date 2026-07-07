@@ -1,6 +1,7 @@
-{ config, lib, pkgs, macMiniHost, ... }:
+{ config, lib, pkgs, ... }:
 
 let 
+    cfg = config.homelab;
     podmanExporter = pkgs.callPackage ./podman-exporter.nix { };
 in {
     networking.firewall.allowedTCPPorts = [ 
@@ -51,18 +52,18 @@ in {
 
     environment.etc."config/prometheus.yml" = {
         source = pkgs.replaceVars ../../config/prometheus.yml {
-            macMiniHost = macMiniHost;
+            macMiniHost = cfg.hosts.mac-mini.ip;
         };
         mode = "644";
         user = "server";
     };
 
-    sops.secrets.grafana_admin_password = {};
+    sops.secrets."observability/grafana_admin_password" = {};
     sops.templates."observability-compose.yml" = {
         content = builtins.replaceStrings
-            [ "@grafanaAdminPassword" ]
-            [ config.sops.placeholder.grafana_admin_password ]
-            (builtins.readFile ../../images/observability-compose.yml);
+            [ "@grafanaAdminPassword@" ]
+            [ config.sops.placeholder."observability/grafana_admin_password" ]
+            (builtins.readFile ../../images/observability.yml);
         mode = "0400";
         owner = "server";
     };

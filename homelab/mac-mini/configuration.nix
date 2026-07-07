@@ -1,6 +1,8 @@
 { config, lib, pkgs, ... }:
 
-{
+let
+    cfg = config.homelab;
+in {
     # Boot — Apple Silicon uses systemd-boot via U-Boot/m1n1; never touch EFI vars
     # boot.kernelPackages is set by nixos-apple-silicon's apple-silicon-support module
     boot.loader.systemd-boot.enable = true;
@@ -27,9 +29,9 @@
     };
 
     # Networking
-    networking.hostName = "mac-mini";
+    networking.hostName = cfg.hosts.mac-mini.hostName;
     console.keyMap = "es";
-    time.timeZone = "Europe/Madrid";
+    time.timeZone = cfg.timezone;
     networking.useDHCP = lib.mkDefault true;
     networking.firewall.allowedTCPPorts = [ 22 9100 ];
 
@@ -37,14 +39,14 @@
     boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
 
     networking.firewall.extraCommands = ''
-        iptables -t nat -A POSTROUTING -s 10.100.0.0/24 -o end0 -j MASQUERADE
+        iptables -t nat -A POSTROUTING -s ${cfg.wireguard.subnet} -o end0 -j MASQUERADE
     '';
 
     # WireGuard — same peers as RPi, Mac Mini takes over 10.100.0.1
     networking.wireguard.interfaces.wg0 = {
         generatePrivateKeyFile = true;
         privateKeyFile = "/etc/wireguard/wg0.priv";
-        ips = [ "10.100.0.1/24" ];
+        ips = [ "${cfg.wireguard.macMiniIp}" ];
         listenPort = 51820;
         peers = [
             {
@@ -95,7 +97,6 @@
             ClientAliveInterval = 300;
             ClientAliveCountMax = 2;
         };
-        # listenAddresses = [{ addr = "192.0.2.3"; }];
     };
 
     users.mutableUsers = false;

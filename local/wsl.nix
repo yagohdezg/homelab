@@ -14,7 +14,7 @@ in {
 
     wsl = {
         enable = true;
-        defaultUser = "azazel";
+        defaultUser = config.homelab.user or "azazel";
         docker-desktop.enable = true;
     };
 
@@ -54,7 +54,7 @@ in {
     users.users.azazel = {
         isNormalUser = true;
         extraGroups = [ "wheel" "audio" "podman" ];
-        hashedPassword = "REDACTED_PASSWORD_HASH";
+        hashedPasswordFile = config.sops.secrets."wsl/hashed_password".path;
     };
 
     home-manager.backupFileExtension = "backup";
@@ -84,12 +84,11 @@ in {
                 # Add your custom bash aliases and settings
                 export EDITOR=vim
                 export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
-                export SOPS_AGE_KEY="$(nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519" 2>/dev/null)"
 
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '
-                alias switch_server="nixos-rebuild switch --flake .#server --target-host server@192.0.2.2 --sudo"
-                alias switch_mac="nixos-rebuild switch --flake .#mac-mini --target-host server@10.100.0.1 --sudo"
+                alias switch_server="nixos-rebuild switch --flake .#server --target-host server@${config.homelab.hosts.server.ip} --sudo"
+                alias switch_mac="nixos-rebuild switch --flake .#mac-mini --target-host server@${config.homelab.wireguard.macMiniIp} --sudo"
             '';
         };
     };

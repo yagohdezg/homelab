@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
+    cfg = config.homelab;
     dockerCompose = config.sops.templates."sure-compose.yml".path;
 in {
 
@@ -9,7 +10,7 @@ in {
     ];
 
     networking.firewall.extraCommands = ''
-        iptables -I nixos-fw -s 192.0.2.1 -p tcp --dport 3002 -j ACCEPT
+        iptables -I nixos-fw -s ${cfg.hosts.mac-mini.ip} -p tcp --dport 3002 -j ACCEPT
     '';
 
     sops.secrets."sure/secret_key_base" = {};
@@ -24,7 +25,7 @@ in {
                 config.sops.placeholder."sure/secret_key_base"
                 config.sops.placeholder."sure/postgres_password"
             ]
-            (builtins.readFile ../images/sure-compose.yml);
+            (builtins.readFile ../images/finance.yml);
 
         mode = "0400";
         owner = "server";

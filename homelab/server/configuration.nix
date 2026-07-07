@@ -8,7 +8,7 @@
     boot.loader.efi.canTouchEfiVariables = true;
 
     console.keyMap = "es";
-    time.timeZone = "Europe/Madrid";
+    time.timeZone = config.homelab.timezone;
 
     networking.firewall.trustedInterfaces = [ "podman0" ];
 
@@ -25,7 +25,7 @@
     # Networking & Security
     services.openssh = {
         enable = true;
-        listenAddresses = [ { addr = "192.0.2.2"; } ];
+        listenAddresses = [ { addr = config.homelab.hosts.server.ip; } ];
         settings = {
             PasswordAuthentication = false;
             PermitRootLogin = "prohibit-password";
@@ -65,12 +65,13 @@
     users.groups.containers = { };
 
     # User configuration
+    sops.secrets."server/hashed_password" = {};
     users.users.server.linger = true;
     users.users.server = {
-        uid = 1000;
+        uid = config.homelab.userUid;
         isNormalUser = true;
         extraGroups = [ "wheel" "podman" "video" "render" "containers" ];
-        hashedPassword = "REDACTED_PASSWORD_HASH";
+        hashedPasswordFile = config.sops.secrets."server/hashed_password".path;
         openssh.authorizedKeys.keys = [
             "ssh-ed25519 AAAA... user@host"
         ];

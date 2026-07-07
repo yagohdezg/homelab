@@ -1,22 +1,16 @@
 { config, lib, pkgs, ... }:
 
-{
+let
+    cfg = config.homelab.services.mullvad;
+in {
     environment.systemPackages = with pkgs; [
         mullvad
         mullvad-vpn
         wireguard-tools
     ];
-    networking.nameservers = [ "1.1.1.1" "1.0.0.1" ];
+    networking.nameservers = cfg.dns;
     networking.wireguard.enable = true;
     networking.firewall.checkReversePath = "loose";
-
-    systemd.services.mullvad-rotate = {
-        description = "Reconnect Mullvad VPN";
-        serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${pkgs.mullvad-vpn}/bin/mullvad reconnect";
-        };
-    };
 
     services.resolved = {
         enable = true;
@@ -24,7 +18,7 @@
             DNSSEC = "true";
             Domains = [ "~." ];
             DNSOverTLS = "true";
-            FallbackDNS = [ "1.1.1.1" "1.0.0.1" ];
+            FallbackDNS = cfg.dns;
         };
     };
 

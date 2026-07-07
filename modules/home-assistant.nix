@@ -2,6 +2,7 @@
 
 let 
     dockerCompose = "/etc/images/home-assistant.yml";
+    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
 in {
     networking.firewall.allowedTCPPorts = [ 
         8123
@@ -33,9 +34,9 @@ in {
         user = "server";
     };
 
-    systemd.services.home-assistant = {
+    systemd.services."${projectName}" = {
         enable = true;
-        description = "Home assitant docker service service";
+        description = "${projectName} docker compose service";
         wants = [ "network-online.target" ];
         after = [ "podman.target" "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
@@ -44,9 +45,9 @@ in {
             User = "server";
             
             # The '-' ignores errors if the environment is already clean
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --project-name home-assistant -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name home-assistant -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name home-assistant -f ${dockerCompose} down";
+            ExecStartPre = "-${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
             Restart = "on-failure";
             TimeoutStopSec = "60"; 
         };

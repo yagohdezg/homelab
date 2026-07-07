@@ -1,7 +1,8 @@
 { config, lib, pkgs, ... }:
 
 let 
-    dockerCompose = "/etc/images/media-server-compose.yml";
+    dockerCompose = "/etc/images/mediaserver-compose.yml";
+    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
 in {
     networking.firewall.allowedTCPPorts = [ 
         8080 
@@ -23,8 +24,8 @@ in {
         user = "server";
     };
 
-    environment.etc."images/media-server-compose.yml" = {
-        source = ../images/media-server-compose.yml;
+    environment.etc."images/mediaserver-compose.yml" = {
+        source = ../images/mediaserver.yml;
         mode = "600";
         user = "server";
     };
@@ -35,9 +36,9 @@ in {
         user = "server";
     };
 
-    systemd.services.media-server = {
+    systemd.services."${projectName}" = {
         enable = true;
-        description = "Media server docker service";
+        description = "${projectName} docker compose service";
         wants = [ "network-online.target" ];
         after = [ "podman.target" "network-online.target" ];
         path = with pkgs; [ podman podman-compose ];
@@ -46,9 +47,9 @@ in {
             User = "server";
             
             # The '-' ignores errors if the environment is already clean
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name mediaserver -f ${dockerCompose} down";
+            ExecStartPre = "-${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} down";
             Restart = "on-failure";
             TimeoutStopSec = "60"; 
         };

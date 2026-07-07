@@ -1,11 +1,17 @@
 { config, lib, pkgs, ... }:
 
-{
+let
+    cfg = config.homelab;
+    siteDns = config.sops.placeholder."site/dns";
+    serverIp = cfg.hosts.server.ip;
+in {
     # DNS Update Service
     environment.etc."scripts/dns_update.py" = {
         source = ../scripts/dns_update.py;
     };
 
+    sops.secrets."site/acme_email" = {};
+    sops.secrets."site/dns" = {};
     sops.secrets."cloudfare_api_key" = {};
     sops.templates."dns_update.py" = {
         content = builtins.replaceStrings
@@ -22,13 +28,13 @@
 
     systemd.services.dns-update = {
         enable = true;
-        description = "example.com DNS update service";
+        description = "DNS update service";
         after = [ "network.service" ];
         path = [ pkgs.uv pkgs.python3 ];
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} example.com finance.example.com office.example.com watch.example.com requests.example.com nextcloud.example.com ha.example.com";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -39,7 +45,7 @@
 
     security.acme = {
         acceptTerms = true;
-        defaults.email = "admin@example.com";
+        defaults.email = config.sops.placeholder."site/acme_email";
     };
 
     services.nginx = {
@@ -66,62 +72,62 @@
             server {
                 listen 0.0.0.0:25565;
                 listen [::]:25565;
-                proxy_pass 192.0.2.2:25565;
+                proxy_pass ${serverIp}:25565;
             }
             server {
                 listen 0.0.0.0:25566;
                 listen [::]:25566;
-                proxy_pass 192.0.2.2:25566;
+                proxy_pass ${serverIp}:25566;
             }
         '';
 
         virtualHosts = {
-            "example.com" = {
-                serverName = "example.com";
+            "${siteDns}" = {
+                serverName = "${siteDns}";
                 enableACME = true;
                 forceSSL = true;
             };
             "jellyfin" = {
-                serverName = "watch.example.com";
+                serverName = "watch.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://192.0.2.2:8096";
+                    proxyPass = "http://${serverIp}:8096";
                     proxyWebsockets = true;
                 };
             };
             "jellyseer" = {
-                serverName = "requests.example.com";
+                serverName = "requests.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
-                locations."/".proxyPass = "http://192.0.2.2:5055";
+                locations."/".proxyPass = "http://${serverIp}:5055";
             };
             "nextcloud" = {
-                serverName = "nextcloud.example.com";
+                serverName = "nextcloud.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://192.0.2.2:8091";
+                    proxyPass = "http://${serverIp}:8091";
                     extraConfig = ''
                         client_max_body_size 100G;
                     '';
                 };
             };
             "home-assistant" = {
-                serverName = "ha.example.com";
+                serverName = "ha.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://192.0.2.2:8123";
+                    proxyPass = "http://${serverIp}:8123";
                     proxyWebsockets = true;
                 };
             };
             "onlyoffice" = {
-                serverName = "office.example.com";
+                serverName = "office.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://192.0.2.2:8093";
+                    proxyPass = "http://${serverIp}:8093";
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;
@@ -134,11 +140,11 @@
                 };
             };
             "finance" = {
-                serverName = "finance.example.com";
+                serverName = "finance.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://192.0.2.2:3002";
+                    proxyPass = "http://${serverIp}:3002";
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;

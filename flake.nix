@@ -12,8 +12,6 @@
 
     outputs = { self, nixpkgs, sops-nix, nixos-hardware, nixos-apple-silicon, ... }:
     let
-        macMiniHost = "192.0.2.1";
-
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
             sops.defaultSopsFormat = "yaml";
@@ -31,6 +29,7 @@
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
+                    ./config/config.nix
                     nixos-apple-silicon.nixosModules.apple-silicon-support
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
@@ -40,11 +39,11 @@
             };
 
             server = nixpkgs.lib.nixosSystem {
-                specialArgs = { inherit macMiniHost; };
                 system = "x86_64-linux";
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
+                    ./config/config.nix
                     ./homelab/server/configuration.nix
                     ./homelab/server/hardware-configuration.nix
                     ./homelab/server/mullvad.nix

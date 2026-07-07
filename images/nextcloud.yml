@@ -15,13 +15,13 @@ services:
         environment:
             - MYSQL_DATABASE=ncdb
             - MYSQL_USER=nextcloud
-            - MYSQL_PASSWORD=REDACTED
+            - MYSQL_PASSWORD=@mysqlPassword@
             - MYSQL_HOST=db
             - NEXTCLOUD_ADMIN_USER=admin
             - NEXTCLOUD_ADMIN_PASSWORD=@nextcloudAdminPassword@
-            - NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.example.com
+            - NEXTCLOUD_TRUSTED_DOMAINS=@siteDns@
             - NC_skeletondirectory=
-            - OVERWRITEHOST=nextcloud.example.com
+            - OVERWRITEHOST=@siteDns@
             - OVERWRITEPROTOCOL=https
             - TRUSTED_PROXIES=@macMiniHost@
         depends_on:
