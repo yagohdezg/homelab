@@ -18,15 +18,6 @@
         };
     };
 
-    systemd.timers.mullvad-rotate = {
-        wantedBy = [ "timers.target" ];
-            timerConfig = {
-            OnCalendar = "00/08:00:00";
-            Persistent = true;
-            Unit = "mullvad-rotate.service";
-        };
-    };
-
     services.resolved = {
         enable = true;
         settings.Resolve = {

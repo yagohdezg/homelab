@@ -148,7 +148,7 @@
     services.prometheus.exporters.node = {
         enable = true;
         port = 9100;
-        listenAddress = "127.0.0.1";
+        listenAddress = "0.0.0.0";
         enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
     };
 

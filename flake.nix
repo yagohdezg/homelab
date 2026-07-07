@@ -35,6 +35,7 @@
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
                     ./homelab/mac-mini/site.nix
+                    ./homelab/mac-mini/llm.nix
                 ];
             };
 

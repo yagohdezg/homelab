@@ -48,7 +48,7 @@ in {
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
         bun nodejs_20
-        uv python314
+        uv python314 gh
     ];
 
     users.users.azazel = {
