@@ -65,8 +65,8 @@
                     ./modules/media_server.nix
                     ./modules/ups.nix
                     ./modules/observability/observability.nix
-./modules/home-assistant.nix
-                    ];
+                    ./modules/home-assistant.nix
+                ];
             };
 
             local = nixpkgs.lib.nixosSystem {
