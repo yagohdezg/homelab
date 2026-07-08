@@ -8,9 +8,21 @@
 
         # Apple Silicon (Mac Mini)
         nixos-apple-silicon.url = "github:tpwrules/nixos-apple-silicon";
+
+        # WSL (local)
+        nixos-wsl.url = "github:nix-community/NixOS-WSL";
+        nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
+
+        # Home Manager
+        home-manager.url = "github:nix-community/home-manager";
+        home-manager.inputs.nixpkgs.follows = "nixpkgs";
+
+        # VSCode Server
+        nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
+        nixos-vscode-server.inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-hardware, nixos-apple-silicon, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-hardware, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
@@ -53,7 +65,20 @@
                     ./modules/media_server.nix
                     ./modules/ups.nix
                     ./modules/observability/observability.nix
-                    ./modules/home-assistant.nix
+./modules/home-assistant.nix
+                    ];
+            };
+
+            local = nixpkgs.lib.nixosSystem {
+                system = "x86_64-linux";
+                modules = [
+                    sops-nix.nixosModules.sops
+                    sopsModule
+                    nixos-wsl.nixosModules.default
+                    home-manager.nixosModules.home-manager
+                    nixos-vscode-server.nixosModules.default
+                    ./config.nix
+                    ./local/wsl.nix
                 ];
             };
         };

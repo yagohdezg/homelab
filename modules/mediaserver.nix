@@ -1,31 +1,13 @@
 { config, lib, pkgs, ... }:
 
-let 
-    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
-    dockerCompose = "/etc/images/${projectName}.yml";
+let
+    projectName = "mediaserver";
+    podman = import ../lib { inherit lib pkgs; };
 in {
-    networking.firewall.allowedTCPPorts = [ 
-        8080 
-        8096
-        9117
-        8989
-        9898
-        7878
-        9191
-        7476
-        5055
-        2468
-        6767
-    ];
+    networking.firewall.allowedTCPPorts = (pkgs.lib.range 2000 2008);
 
     environment.etc."images/qbittorrent.Dockerfile" = {
         source = ../images/qbittorrent.Dockerfile;
-        mode = "600";
-        user = "server";
-    };
-
-    environment.etc."images/mediaserver-compose.yml" = {
-        source = ../images/mediaserver.yml;
         mode = "600";
         user = "server";
     };
@@ -36,23 +18,30 @@ in {
         user = "server";
     };
 
-    systemd.services."${projectName}" = {
-        enable = true;
-        description = "${projectName} docker compose service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-            
-            # The '-' ignores errors if the environment is already clean
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name ${projectName} -f ${dockerCompose} down";
-            Restart = "on-failure";
-            TimeoutStopSec = "60"; 
-        };
-        wantedBy = [ "multi-user.target" ];
+    sops.templates."${projectName}.yml" = {
+        content = builtins.replaceStrings
+            [ 
+                "@configPath@"
+                "@cachePath@"
+                "@dataPath@"
+                "@timezone@"
+                "@crossSeedConf@"
+            ]
+            [
+                config.homelab.paths.config
+                config.homelab.paths.cache
+                "${config.homelab.paths.data.cold}/media"
+                config.homelab.timezone
+                config.etc."config/cross-seed.js".path
+            ]
+            (builtins.readFile "../images/${projectName}.yml");
+        
+        mode = "600";
+        owner = "server";
+    };
+
+    systemd.services = podman.mkPodmanComposeService {
+        name = projectName;
+        composeFile = config.sops.templates."${projectName}.yml".path;
     };
 }

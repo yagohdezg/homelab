@@ -2,7 +2,9 @@
 
 let 
     cfg = config.homelab;
-    podmanExporter = pkgs.callPackage ./podman-exporter.nix { };
+    projectName = "observability";
+    podman = import ../lib { inherit lib pkgs; };
+    podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
 in {
     networking.firewall.allowedTCPPorts = [ 
         3000
@@ -51,36 +53,25 @@ in {
     };
 
     environment.etc."config/prometheus.yml" = {
-        source = pkgs.replaceVars ../../config/prometheus.yml {
+        source = pkgs.replaceVars ../config/prometheus.yml {
             macMiniHost = cfg.hosts.mac-mini.ip;
         };
         mode = "644";
         user = "server";
     };
 
-    sops.secrets."observability/grafana_admin_password" = {};
-    sops.templates."observability-compose.yml" = {
+    sops.secrets."${projectName}/grafana_admin_password" = {};
+    sops.templates."${projectName}.yml" = {
         content = builtins.replaceStrings
             [ "@grafanaAdminPassword@" ]
-            [ config.sops.placeholder."observability/grafana_admin_password" ]
-            (builtins.readFile ../../images/observability.yml);
+            [ config.sops.placeholder."${projectName}/grafana_admin_password" ]
+            (builtins.readFile "../images/${projectName}.yml");
         mode = "0400";
         owner = "server";
     };
 
-    systemd.services.observability = {
-        enable = true;
-        description = "Observability docker service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name observability -f ${config.sops.templates."observability-compose.yml".path} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name observability -f ${config.sops.templates."observability-compose.yml".path} down";
-            Restart = "on-failure";
-        };
-        wantedBy = [ "multi-user.target" ];
+    systemd.services = podman.mkPodmanComposeService {
+        name = projectName;
+        composeFile = config.sops.templates."${projectName}.yml".path;
     };
 }

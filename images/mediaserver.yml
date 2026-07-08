@@ -1,70 +1,72 @@
 services:
+    jellyfin:
+        image: docker.io/jellyfin/jellyfin:10.11.4
+        devices:
+            - /dev/dri:/dev/dri
+        ports:
+            - 2000:8096
+        environment:
+            - JELLYFIN_PublishedServerUrl=http://localhost:8096
+        volumes:
+            - @configPath@/jellyfin:/config
+            - @cachePath@/jellyfin:/cache
+            - @dataPath@/library:/media:ro
+        restart: unless-stopped
+
     qbittorrent:
         build:
             context: .
             dockerfile: ./qbittorrent.Dockerfile
         environment:
             - QBT_LEGAL_NOTICE=confirm
+        ports:
+            - 2001:8080
         volumes:
-            - @configDir@/qbittorrent:/config
-            - @dataDir@/downloads:/downloads
+            - @configPath@/qbittorrent:/config
+            - @dataPath@/downloads:/downloads
         network_mode: "host"
-        restart: unless-stopped
-
-    qui:
-        image: ghcr.io/autobrr/qui:latest
-        container_name: qui
-        environment:
-            - TZ=@timezone@
-        volumes:
-            - @configDir@/qui:/config
-        ports:
-            - 7476:7476
-        depends_on:
-            - qbittorrent
-        restart: unless-stopped
-
-    jellyfin:
-        image: docker.io/jellyfin/jellyfin:10.11.4
-        devices:
-            - /dev/dri:/dev/dri
-        ports:
-            - 8096:8096
-        environment:
-            - JELLYFIN_PublishedServerUrl=http://localhost:8096
-        volumes:
-            - @configDir@/jellyfin:/config
-            - @cacheDir@/jellyfin:/cache
-            - @dataDir@/library:/media:ro
         restart: unless-stopped
 
     jellyseerr:
         image: docker.io/seerr/seerr:latest
         environment:
         - LOG_LEVEL=info
-        - TZ=Etc/UTC
+        - TZ=@timezone@
         ports:
-            - 5055:5055
+            - 2002:5055
         volumes:
-            - @configDir@/jellyseerr:/app/config
+            - @configPath@/jellyseerr:/app/config
         restart: unless-stopped
 
     jackett:
         image: lscr.io/linuxserver/jackett:latest
         volumes:
-            - @configDir@/jackett:/config
-            - @dataDir@/downloads:/downloads
+            - @configPath@/jackett:/config
+            - @dataPath@/downloads:/downloads
         ports:
-            - 9117:9117
+            - 2007:9117
         restart: unless-stopped
+
+    radarr:
+        image: lscr.io/linuxserver/radarr:latest
+        volumes:
+            - @configPath@/radarr:/config
+            - @dataPath@:/data
+        ports:
+            - 2003:7878
+        restart: unless-stopped
+        depends_on:
+            - jackett
+            - qbittorrent
+            - jellyfin
 
     sonarr:
         image: lscr.io/linuxserver/sonarr:latest
         volumes:
-            - @configDir@/sonarr:/config
-            - @dataDir@:/data
+            - @configPath@/sonarr:/config
+            - @dataPath@:/data
         ports:
-            - 8989:8989
+            - 2004:8989
         restart: unless-stopped
         depends_on:
             - jackett
@@ -74,23 +76,10 @@ services:
     sonarr-anime:
         image: lscr.io/linuxserver/sonarr:latest
         volumes:
-            - @configDir@/sonarr-anime:/config
-            - @dataDir@:/data
+            - @configPath@/sonarr-anime:/config
+            - @dataPath@:/data
         ports:
-            - 9898:9898
-        restart: unless-stopped
-        depends_on:
-            - jackett
-            - qbittorrent
-            - jellyfin
-
-    radarr:
-        image: lscr.io/linuxserver/radarr:latest
-        volumes:
-            - @configDir@/radarr:/config
-            - @dataDir@:/data
-        ports:
-            - 7878:7878
+            - 2005:9898
         restart: unless-stopped
         depends_on:
             - jackett
@@ -102,21 +91,21 @@ services:
         environment:
             - TZ=@timezone@
         volumes:
-            - @configDir@/bazarr:/config
-            - @dataDir@:/data
+            - @configPath@/bazarr:/config
+            - @dataPath@:/data
         ports:
-            - 6767:6767
+            - 2006:6767
         restart: unless-stopped
 
     cross-seed:
         image: crossseed/cross-seed:latest
         ports:
-            - 2468:2468
+            - 2008:2468
         volumes:
-            - @configDir@/cross-seed:/config
+            - @configPath@/cross-seed:/config
             - @crossSeedConf@:/config/config.js:ro
-            - @configDir@/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro
-            - @dataDir@/downloads:/downloads
+            - @configPath@/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro
+            - @dataPath@/downloads:/downloads
         command: daemon
         depends_on:
             - qbittorrent

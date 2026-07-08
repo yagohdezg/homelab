@@ -1,29 +1,36 @@
 x-podman:
-  in_pod: false
+    in_pod: false
+
+x-data-env: &data_env
+    MYSQL_DATABASE: ncdb
+    MYSQL_USER: nextcloud
+    MYSQL_PASSWORD: "@mysqlPassword@"
+
+x-db-env: &db_env
+    <<: *data_env
+    MYSQL_ROOT_PASSWORD: "@mysqlRootPassword@"
 
 services:
     data:
         image: docker.io/library/nextcloud:33.0.5
         ports:
-            - "8091:80"
+            - "3000:80"
         userns_mode: "keep-id:uid=33,gid=33"
         sysctls:
             - net.ipv4.ip_unprivileged_port_start=0
         volumes:
-            - /storage/nextcloud/data:/var/www/html/data
-            - /home/server/config/nextcloud:/var/www/html
+            - @dataPathCold@/nextcloud:/var/www/html/data
+            - @configPath@/nextcloud:/var/www/html
         environment:
-            - MYSQL_DATABASE=ncdb
-            - MYSQL_USER=nextcloud
-            - MYSQL_PASSWORD=@mysqlPassword@
-            - MYSQL_HOST=db
-            - NEXTCLOUD_ADMIN_USER=admin
-            - NEXTCLOUD_ADMIN_PASSWORD=@nextcloudAdminPassword@
-            - NEXTCLOUD_TRUSTED_DOMAINS=@siteDns@
-            - NC_skeletondirectory=
-            - OVERWRITEHOST=@siteDns@
-            - OVERWRITEPROTOCOL=https
-            - TRUSTED_PROXIES=@macMiniHost@
+            <<: *data_env
+            MYSQL_HOST: db
+            NEXTCLOUD_ADMIN_USER: admin
+            NEXTCLOUD_ADMIN_PASSWORD: @nextcloudAdminPassword@
+            NEXTCLOUD_TRUSTED_DOMAINS: @siteDns@
+            NC_skeletondirectory: 
+            OVERWRITEHOST: @siteDns@
+            OVERWRITEPROTOCOL: https
+            TRUSTED_PROXIES: @macMiniHost@
         depends_on:
             - db
             - redis
@@ -31,12 +38,9 @@ services:
     db:
         image: docker.io/library/mariadb:11.7.2
         volumes:
-            - /home/server/data/nextcloud/db:/var/lib/mysql
+            - @dataPathHot@/nextcloud:/var/lib/mysql
         environment:
-            - MYSQL_DATABASE=ncdb
-            - MYSQL_USER=nextcloud
-            - MYSQL_PASSWORD=@mysqlPassword@
-            - MYSQL_ROOT_PASSWORD=@mysqlRootPassword@
+            <<: *db_env
 
     redis:
         image: docker.io/library/redis:7-alpine
@@ -45,10 +49,10 @@ services:
     onlyoffice:
         image: docker.io/onlyoffice/documentserver:9.4.0
         ports:
-            - "8093:80"
+            - "3001:80"
         volumes:
-            - /home/server/data/onlyoffice/db:/var/lib/onlyoffice
+            - @dataPathHot@/onlyoffice:/var/lib/onlyoffice
         environment:
-            - JWT_ENABLED=true
-            - JWT_SECRET=@onlyofficeJwtSecret@
-            - ONLYOFFICE_HTTPS_HSTS_ENABLED=false
+            JWT_ENABLED: true
+            JWT_SECRET: @onlyofficeJwtSecret@
+            ONLYOFFICE_HTTPS_HSTS_ENABLED: false

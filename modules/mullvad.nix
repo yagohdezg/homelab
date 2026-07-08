@@ -24,8 +24,13 @@
         enable = true;
     };
 
-    environment.etc."scripts/mullvad-conf.sh" = {
-        source = ../scripts/mullvad-conf.sh;
+    sops.secrets."mullvad/account" = {};
+    sops.templates."mullvad-conf.sh" = {
+        content = builtins.replaceStrings
+            [  "@account@" ]
+            [ config.sops.placeholder."mullvad/account" ]
+            (builtins.readFile ../scripts/mullvad-conf.sh);
+        
         mode = "100";
     };
 
@@ -33,7 +38,7 @@
         description = "Mullvad VPN auto login and connect";
         wantedBy = [ "multi-user.target" ];
         serviceConfig = {
-            ExecStart = "/etc/scripts/mullvad-conf.sh";
+            ExecStart = "${config.sops.templates."mullvad-conf.sh".path}";
         };
     };
 }

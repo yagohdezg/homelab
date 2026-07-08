@@ -2,13 +2,8 @@
 
 let
     NIXOS_VERSION = "25.11";
-    unstable = import <nixos-unstable> {};
 in {
     imports = [
-        # include NixOS-WSL modules
-        <nixos-wsl/modules>
-        ((builtins.fetchTarball "https://github.com/nix-community/home-manager/archive/release-${NIXOS_VERSION}.tar.gz") + "/nixos")
-        (fetchTarball "https://github.com/nix-community/nixos-vscode-server/tarball/master")
         ./nvidia.nix
     ];    
 

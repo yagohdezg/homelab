@@ -1,10 +1,9 @@
 { config, lib, pkgs, ... }:
 
 let 
-    cfg = config.homelab;
-    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
+    projectName = "nextcloud";
 in {
-    networking.firewall.allowedTCPPorts = [ 8091 8093 ];
+    networking.firewall.allowedTCPPorts = (pkgs.lib.range 3000 3001);
 
     sops.secrets."${projectName}/onlyoffice_jwt" = {};
     sops.secrets."${projectName}/mysql_password" = {};
@@ -13,6 +12,9 @@ in {
     sops.templates."${projectName}.yml" = {
         content = builtins.replaceStrings
             [ 
+                "@dataPathHot@"
+                "@dataPathCold@"
+                "@configPath@"
                 "@macMiniHost@"
                 "@siteDns@"
                 "@onlyofficeJwtSecret@"
@@ -21,58 +23,52 @@ in {
                 "@nextcloudAdminPassword@"
             ]
             [
-                cfg.hosts.mac-mini.ip
+                config.homelab.paths.data.hot
+                config.homelab.paths.data.cold
+                config.homelab.paths.config
+                config.homelab.hosts.mac-mini.ip
                 config.sops.placeholder."site/dns"
                 config.sops.placeholder."${projectName}/onlyoffice_jwt"
                 config.sops.placeholder."${projectName}/mysql_password"
                 config.sops.placeholder."${projectName}/mysql_root_password"
                 config.sops.placeholder."${projectName}/admin_password"
             ]
-            (builtins.readFile ../images/${projectName}.yml);
+            (builtins.readFile "../images/${projectName}.yml");
         
         mode = "0400";
         owner = "server";
     };
     
-    systemd.services.${projectName} = {
-        enable = true;
-        description = "${projectName} docker service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-            ExecStart = "podman compose --project-name ${projectName} -f ${config.sops.templates."${projectName}.yml".path} up";
-            ExecStop = "podman compose --project-name ${projectName} -f ${config.sops.templates."${projectName}.yml".path} down";
-            Restart = "on-failure";
-        };
-        wantedBy = [ "multi-user.target" ];
+    systemd.services = podman.mkPodmanComposeService {
+        name = projectName;
+        composeFile = config.sops.templates."${projectName}.yml".path;
     };
 
     # Nextcloud backup
-    systemd.services.nextcloud-backup = {
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ];
-        path = with pkgs; [ restic rclone ];
-        description = "Nextcloud Backup";
-            serviceConfig = {
-                Type = "oneshot";
-                User = "server";
-                ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${cfg.paths.logDir}";
-                ExecStart = "${pkgs.restic}/bin/restic -r rclone:gdrive-nextcloud:/nextcloud backup ${cfg.paths.dataDir}/nextcloud --read-concurrency 8 -vv --password-file /etc/nixos/secrets/restic-nextcloud";
-                StandardOutput = "file:${cfg.paths.logDir}/restic-backup.log";
-                StandardError = "inherit";
-            };
-    };
+    services.restic.backups = {
+        nextcloud = {
+            # Matches User = "server"
+            user = "server";
+            repository = "rclone:gdrive-nextcloud:/nextcloud";
+            passwordFile = "/etc/nixos/secrets/restic-nextcloud";
+            
+            paths = [
+                "${config.homelab.paths.config}/nextcloud"
+                "${config.homelab.paths.data.hot}/nextcloud"
+                "${config.homelab.paths.data.cold}/nextcloud"
+            ];
+            
+            # Translates your specific backup flags
+            extraBackupArgs = [
+                "--read-concurrency" "8"
+                "-vv"
+            ];
 
-    systemd.timers.nextcloud-backup = {
-        description = "Nextcloud Backup Timer";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-            OnCalendar = "daily";      # Run every day at 00:00:00
-            Persistent = true;         # Run immediately if the system was off at 00:00
-            Unit = "nextcloud-backup.service";
+            # The native module requires a timerConfig to automate the run
+            timerConfig = {
+                OnCalendar = "daily"; # Adjust to your preferred schedule
+                Persistent = true;
+            };
         };
     };
 }

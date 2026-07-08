@@ -18,9 +18,9 @@ services:
     web:
         image: ghcr.io/we-promise/sure:stable
         volumes:
-            - @dataDir@:/rails/storage
+            - @dataDir@/finance:/rails/storage
         ports:
-            - "3002:3000"
+            - "4000:3000"
         restart: unless-stopped
         cap_drop:
             - ALL
@@ -38,7 +38,7 @@ services:
         image: ghcr.io/we-promise/sure:stable
         command: bundle exec sidekiq
         volumes:
-            - @dataDir@:/rails/storage
+            - @dataDir@/finance:/rails/storage
         restart: unless-stopped
         cap_drop:
             - ALL
@@ -60,11 +60,11 @@ services:
         security_opt:
             - "no-new-privileges:true"
         volumes:
-            - @dbDir@:/var/lib/postgresql/data
+            - @dataDir@/finance-db:/var/lib/postgresql/data
         environment:
             <<: *db_env
         ports:
-            - "15432:5432"
+            - "4001:5432"
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U sure_user -d sure_production"]
             interval: 5s
@@ -79,7 +79,7 @@ services:
         security_opt:
             - "no-new-privileges:true"
         volumes:
-            - @cacheDir@:/data
+            - @cacheDir@/finance:/data
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]
             interval: 5s

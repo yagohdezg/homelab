@@ -91,7 +91,7 @@ in {
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://${serverIp}:8096";
+                    proxyPass = "http://${serverIp}:2000";
                     proxyWebsockets = true;
                 };
             };

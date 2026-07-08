@@ -37,7 +37,10 @@
 
         # Paths
         paths = {
-            data = "/storage";
+            data = {
+                cold = "/storage";
+                hot = "/home/server/data";
+            };
             logs = "/home/server/logs";
             cache = "/home/server/cache";
             config = "/home/server/config";
@@ -45,11 +48,6 @@
 
         # Services
         services = {
-            minecraft = {
-                memory = "12G";
-                neoForgeVersion = "21.1.227";
-                dataDir = "/home/server/minecraft/2026_04_neoforge";
-            };
             prometheus = {
                 scrapeInterval = "30s";
                 evaluationInterval = "15s";

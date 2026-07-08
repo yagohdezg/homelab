@@ -1,20 +1,10 @@
 { config, lib, pkgs, ... }:
 
 let 
-    dockerCompose = "/etc/images/home-assistant.yml";
-    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
+    projectName = "home-assistant";
 in {
-    networking.firewall.allowedTCPPorts = [ 
-        8123
-        8971
-        8554
-        8555
-        1883
-    ];
-
-    networking.firewall.allowedUDPPorts = [
-        8555
-    ];
+    networking.firewall.allowedTCPPorts = (pkgs.lib.range 5001 5005);
+    networking.firewall.allowedUDPPorts = [ 5003 ];
 
     environment.etc."config/frigate.yml" = {
         source = ../config/frigate.yml;
@@ -28,29 +18,32 @@ in {
         user = "server";
     };
 
-    environment.etc."images/home-assistant.yml" = {
-        source = ../images/home-assistant.yml;
+    sops.templates."${projectName}.yml" = {
+        content = builtins.replaceStrings
+            [ 
+                "@configPath@"
+                "@dataPath@"
+                "@logsPath@"
+                "@timezone@"
+                "@frigateConf@"
+                "@mosquittoConf@"
+            ]
+            [
+                config.homelab.paths.config
+                config.homelab.paths.data.hot
+                config.homelab.paths.logs
+                config.homelab.timezone
+                config.etc."config/frigate.yml".path
+                config.etc."config/mosquitto.conf".path
+            ]
+            (builtins.readFile "../images/${projectName}.yml");
+        
         mode = "600";
-        user = "server";
+        owner = "server";
     };
 
-    systemd.services."${projectName}" = {
-        enable = true;
-        description = "${projectName} docker compose service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-            
-            # The '-' ignores errors if the environment is already clean
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
-            Restart = "on-failure";
-            TimeoutStopSec = "60"; 
-        };
-        wantedBy = [ "multi-user.target" ];
+    systemd.services = import ../lib { inherit lib pkgs; }.mkPodmanComposeService {
+        name = projectName;
+        composeFile = config.sops.templates."${projectName}.yml".path;
     };
 }

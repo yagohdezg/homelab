@@ -1,52 +1,39 @@
 { config, lib, pkgs, ... }:
 
 let
-    cfg = config.homelab;
-    dockerCompose = config.sops.templates."sure-compose.yml".path;
+    projectName = "finance";
+    podman = import ../lib { inherit lib pkgs; };
 in {
 
     networking.firewall.allowedTCPPorts = [
-        15432
+        4000
+        4001
     ];
-
-    networking.firewall.extraCommands = ''
-        iptables -I nixos-fw -s ${cfg.hosts.mac-mini.ip} -p tcp --dport 3002 -j ACCEPT
-    '';
 
     sops.secrets."sure/secret_key_base" = {};
     sops.secrets."sure/postgres_password" = {};
-    sops.templates."sure-compose.yml" = {
+    sops.templates."${projectName}.yml" = {
         content = builtins.replaceStrings
             [
                 "@sureSecretKeyBase@"
                 "@surePostgresPassword@"
+                "@dataDir@"
+                "@cacheDir@"
             ]
             [
                 config.sops.placeholder."sure/secret_key_base"
                 config.sops.placeholder."sure/postgres_password"
+                config.homelab.paths.data
+                config.homelab.paths.cache
             ]
-            (builtins.readFile ../images/finance.yml);
+            (builtins.readFile "../images/${projectName}.yml");
 
         mode = "0400";
         owner = "server";
     };
 
-    systemd.services.sure = {
-        enable = true;
-        description = "Sure personal finance docker service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name sure -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name sure -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name sure -f ${dockerCompose} down";
-            Restart = "on-failure";
-            TimeoutStopSec = "60";
-        };
-        wantedBy = [ "multi-user.target" ];
+    systemd.services = podman.mkPodmanComposeService {
+        name = projectName;
+        composeFile = config.sops.templates."${projectName}.yml".path;
     };
 }

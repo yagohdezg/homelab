@@ -1,17 +1,18 @@
 { config, lib, pkgs, ... }:
 
 let
-    dockerCompose = "/etc/images/minecraft-compose.yml";
+    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
+    dockerCompose = "/etc/images/${projectName}.yml";
 in {
     networking.firewall.allowedTCPPorts = (pkgs.lib.range 25565 25570);
 
-    environment.etc."images/minecraft-compose.yml" = {
-        source = ../images/minecraft-compose.yml;
+    environment.etc."images/${projectName}.yml" = {
+        source = "../images/${projectName}.yml";
         mode = "600";
         user = "server";
     };
 
-    systemd.services.minecraft = {
+    systemd.services."${projectName}" = {
         enable = true;
         description = "minecraft docker service";
         wants = [ "network-online.target" ];
@@ -20,8 +21,9 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name minecraft -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --pod-args '--userns keep-id' --project-name minecraft -f ${dockerCompose} down";
+            ExecStartPre = "-${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
+            ExecStart = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} up";
+            ExecStop = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
             Restart = "no";
         };
     };
