@@ -103,9 +103,7 @@ in {
     users.users.server = {
         isNormalUser = true;
         extraGroups = [ "wheel" "networkmanager" ];
-        openssh.authorizedKeys.keys = [
-            "ssh-ed25519 AAAA... user@host"
-        ];
+        openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
     security.sudo.wheelNeedsPassword = false;
@@ -113,8 +111,7 @@ in {
         users = [ "server" ];
         commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
     }];
-    users.users.root.openssh.authorizedKeys.keys =
-        config.users.users.server.openssh.authorizedKeys.keys;
+    # users.users.root.openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
 
     nix = {
         gc = {
@@ -123,10 +120,9 @@ in {
             options = "--delete-older-than 7d";
         };
         settings = {
-            experimental-features = [ "nix-command" "flakes" ];
             auto-optimise-store = true;
-            max-jobs = "auto";
-            trusted-users = [ "root" "@wheel" ];
+            trusted-users = [ "server" ];
+            experimental-features = [ "nix-command" "flakes" ];
             substituters = [
                 "https://cache.nixos.org"
                 "https://nix-community.cachix.org"

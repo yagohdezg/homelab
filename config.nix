@@ -9,6 +9,12 @@
         userUid = 1000;
         timezone = "Europe/Madrid";
 
+        openssh = {
+            authorizedKeys = [
+                "ssh-ed25519 AAAA... user@host"
+            ];
+        };
+
         # Hosts
         hosts = {
             mac-mini = {

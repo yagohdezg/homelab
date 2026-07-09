@@ -46,8 +46,8 @@
             options = "--delete-older-than 14d";
         };
         settings = {
-            trusted-users = [ "server" ];
             auto-optimise-store = true;
+            trusted-users = [ "server" ];
             experimental-features = [ "nix-command" "flakes" ];
         };
     };
@@ -58,23 +58,19 @@
         rclone restic
         yt-dlp
         speedtest-cli
-
     ];
 
     # Group configuration
     users.groups.containers = { };
 
     # User configuration
-    sops.secrets."server/hashed_password" = {};
+    sops.secrets."passwords/server" = {};
     users.users.server.linger = true;
     users.users.server = {
-        uid = config.homelab.userUid;
         isNormalUser = true;
         extraGroups = [ "wheel" "podman" "video" "render" "containers" ];
-        hashedPasswordFile = config.sops.secrets."server/hashed_password".path;
-        openssh.authorizedKeys.keys = [
-            "ssh-ed25519 AAAA... user@host"
-        ];
+        hashedPasswordFile = config.sops.secrets."passwords/server".path;
+        openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
     security.sudo.extraRules = [{
