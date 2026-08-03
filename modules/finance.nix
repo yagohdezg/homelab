@@ -23,7 +23,7 @@ in {
             [
                 config.sops.placeholder."sure/secret_key_base"
                 config.sops.placeholder."sure/postgres_password"
-                config.homelab.paths.data
+                config.homelab.paths.data.hot
                 config.homelab.paths.cache
             ]
             (builtins.readFile "../images/${projectName}.yml");
