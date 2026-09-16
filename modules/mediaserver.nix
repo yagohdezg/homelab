@@ -43,5 +43,10 @@ in {
     systemd.services = podman.mkPodmanComposeService {
         name = projectName;
         composeFile = config.sops.templates."${projectName}.yml".path;
+        # podman snapshots the nodes present in /dev/dri when it creates the
+        # jellyfin container (directory --device). Wait for i915's render node
+        # so the container always gets renderD128 for hardware transcoding.
+        wants = [ "network-online.target" "dev-dri-renderD128.device" ];
+        after = [ "dev-dri-renderD128.device" ];
     };
 }

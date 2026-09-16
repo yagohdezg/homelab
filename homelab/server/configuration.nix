@@ -11,6 +11,7 @@
     time.timeZone = config.homelab.timezone;
 
     networking.firewall.trustedInterfaces = [ "podman0" ];
+    networking.firewall.allowedTCPPorts = [ 22 ];
 
     # Services
     programs.nix-ld.enable = true;
@@ -25,7 +26,6 @@
     # Networking & Security
     services.openssh = {
         enable = true;
-        listenAddresses = [ { addr = config.homelab.hosts.server.ip; } ];
         settings = {
             PasswordAuthentication = false;
             PermitRootLogin = "prohibit-password";
@@ -79,6 +79,12 @@
     }];
 
     # Graphics configuration
+    # Kernel 6.18 ships the new "xe" driver which claims Alder Lake (PCI 4680)
+    # via modalias at boot but refuses to drive it, preventing i915 from
+    # loading and leaving /dev/dri without renderD128 (hardware transcoding).
+    boot.blacklistedKernelModules = [ "xe" ];
+    boot.kernelModules = [ "i915" ];
+
     nixpkgs.config.packageOverrides = pkgs: {
         intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
     };

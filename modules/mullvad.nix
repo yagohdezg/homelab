@@ -37,7 +37,11 @@
     systemd.services.mullvad-vpn = {
         description = "Mullvad VPN auto login and connect";
         wantedBy = [ "multi-user.target" ];
+        wants = [ "mullvad-daemon.service" "network-online.target" ];
+        after = [ "mullvad-daemon.service" "network-online.target" ];
         serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
             ExecStart = "${config.sops.templates."mullvad-conf.sh".path}";
         };
     };

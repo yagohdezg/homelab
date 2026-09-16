@@ -42,8 +42,9 @@ in {
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
-        bun nodejs_20
+        bun nodejs_20 opencode
         uv python314 gh
+        python3Packages.huggingface-hub
     ];
 
     users.users.azazel = {
