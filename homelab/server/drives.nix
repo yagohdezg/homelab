@@ -2,6 +2,8 @@
 
 {
     environment.systemPackages = with pkgs; [ mergerfs smartmontools ];
+    services.smartd.enable = true;
+
     fileSystems."/mnt/disks/disk1" = {
         device = "UUID=9711a133-d4d6-4b83-ba06-cc60c3e95f8f";
         fsType = "ext4";

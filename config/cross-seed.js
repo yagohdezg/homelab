@@ -2,6 +2,9 @@
 // If you find yourself always using the same command-line flag, you can set it
 // here as a default. For a complete guide on configuration, please visit:
 // https://www.cross-seed.org
+const mediaHost = "@mediaHost@";
+const torznabIndexers = "@torznabIndexers@".split(",");
+
 module.exports = {
     /**
      * WARNING! WARNING! WARNING! WARNING! WARNING! WARNING! WARNING!
@@ -27,15 +30,10 @@ module.exports = {
      * and separate them with commas, and surround the entire set in brackets.
      * https://www.cross-seed.org/docs/basics/getting-started#3-edit-the-config-file
      */
-    torznab: [
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-        "http://192.0.2.2:9117/api/v2.0/indexers/REDACTED_INDEXER-api/results/torznab/api?apikey=REDACTED",
-    ],
+    torznab: torznabIndexers.map(
+        (indexer) =>
+            `http://${mediaHost}:9117/api/v2.0/indexers/${indexer}/results/torznab/api?apikey=@jackettApiKey@`
+    ),
     /**
      * URL(s) to your Sonarr instance(s). For benefits and usage, please read:
      * https://www.cross-seed.org/docs/tutorials/id-searching
@@ -44,8 +42,8 @@ module.exports = {
      * They are searched sequentially as they are listed.
      */
     sonarr: [
-        "http://192.0.2.2:8989/?apikey=REDACTED",
-        "http://192.0.2.2:9898/?apikey=REDACTED"
+        `http://${mediaHost}:8989/?apikey=@sonarrApiKey@`,
+        `http://${mediaHost}:9898/?apikey=@sonarrAnimeApiKey@`
     ],
     /**
      * URL(s) to your Radarr instance(s). For benefits and usage, please read:
@@ -55,7 +53,7 @@ module.exports = {
      * They are searched sequentially as they are listed.
      */
     radarr: [
-        "http://192.0.2.2:7878/?apikey=REDACTED"
+        `http://${mediaHost}:7878/?apikey=@radarrApiKey@`
     ],
     /**
      * Bind to a specific host address. Do not change without a good reason.
@@ -96,7 +94,7 @@ module.exports = {
      * https://www.cross-seed.org/docs/basics/options#torrentclients
      */
     torrentClients: [
-        "qbittorrent:http://REDACTED@host.containers.internal:8080"
+        "qbittorrent:http://@qbittorrentUser@:@qbittorrentPassword@@host.containers.internal:8080"
     ],
     /**
      * END OF POTENTIALLY SENSITIVE CONFIGURATION OPTIONS

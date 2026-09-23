@@ -17,6 +17,7 @@
     programs.nix-ld.enable = true;
     networking.firewall.enable = true;
     virtualisation.containers.enable = true;
+    virtualisation.quadlet.enable = true;
     virtualisation.podman = {
         enable = true;
         defaultNetwork.settings.dns_enabled = true;
@@ -53,11 +54,10 @@
     };
 
     environment.systemPackages = with pkgs; [
-        jq vim git wget tree htop unzip ffmpeg-full
+        jq vim git wget tree htop tmux unzip ffmpeg-full
         podman podman-compose
         rclone restic
-        yt-dlp
-        speedtest-cli
+        yt-dlp speedtest-cli
     ];
 
     # Group configuration
@@ -68,6 +68,8 @@
     users.users.server.linger = true;
     users.users.server = {
         isNormalUser = true;
+        uid = config.homelab.userUid;
+        autoSubUidGidRange = true;
         extraGroups = [ "wheel" "podman" "video" "render" "containers" ];
         hashedPasswordFile = config.sops.secrets."passwords/server".path;
         openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;

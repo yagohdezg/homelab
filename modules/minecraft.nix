@@ -1,30 +1,28 @@
 { config, lib, pkgs, ... }:
 
-let
-    projectName = lib.removeSuffix ".nix" (builtins.baseNameOf __curPos.file);
-    dockerCompose = "/etc/images/${projectName}.yml";
-in {
+{
     networking.firewall.allowedTCPPorts = (pkgs.lib.range 25565 25570);
 
-    environment.etc."images/${projectName}.yml" = {
-        source = "../images/${projectName}.yml";
-        mode = "600";
-        user = "server";
-    };
+    virtualisation.quadlet.containers.minecraft = {
+        # non-null uid => rootless user unit (no Home Manager needed)
+        uid = config.homelab.userUid;
 
-    systemd.services."${projectName}" = {
-        enable = true;
-        description = "minecraft docker service";
-        wants = [ "network-online.target" ];
-        after = [ "podman.target" "network-online.target" ];
-        path = with pkgs; [ podman podman-compose ];
-        serviceConfig = {
-            Type = "simple";
-            User = "server";
-            ExecStartPre = "-${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
-            ExecStart = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} up";
-            ExecStop = "${pkgs.podman}/bin/podman compose --project-name ${projectName} -f ${dockerCompose} down";
-            Restart = "no";
+        containerConfig = {
+            ContainerName = "minecraft";
+            Image = "itzg/minecraft-server";
+            Environment = {
+                EULA = "TRUE";
+                TYPE = "NEOFORGE";
+                VERSION = "1.21.1";
+                NEOFORGE_VERSION = "21.1.227";
+                INIT_MEMORY = "12G";
+                MAX_MEMORY = "12G";
+            };
+            PublishPort = [ "25565:25565" ];
+            Volume = [ "${config.homelab.paths.data.hot}/minecraft:/data:U" ];
+            PodmanArgs = [ "--interactive" "--tty" ];
         };
+
+        serviceConfig.Restart = "on-failure";
     };
 }

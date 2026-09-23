@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/run/current-system/sw/bin/bash
 devices=$(/run/current-system/sw/bin/mullvad account list-devices --account "@account@")
 if [ $? -ne 0 ]; then
     if [ $(echo "$devices" | wc -l) -ge 6 ]; then

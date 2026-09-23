@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let 
+    cfg = config.homelab;
     projectName = "home-assistant";
 in {
     networking.firewall.allowedTCPPorts = (pkgs.lib.range 5001 5005);
@@ -18,32 +19,70 @@ in {
         user = "server";
     };
 
-    sops.templates."${projectName}.yml" = {
-        content = builtins.replaceStrings
-            [ 
-                "@configPath@"
-                "@dataPath@"
-                "@logsPath@"
-                "@timezone@"
-                "@frigateConf@"
-                "@mosquittoConf@"
-            ]
-            [
-                config.homelab.paths.config
-                config.homelab.paths.data.hot
-                config.homelab.paths.logs
-                config.homelab.timezone
-                config.etc."config/frigate.yml".path
-                config.etc."config/mosquitto.conf".path
-            ]
-            (builtins.readFile "../images/${projectName}.yml");
-        
-        mode = "600";
-        owner = "server";
-    };
+    virtualisation.quadlet.enable = true;
+    virtualisation.quadlet.networks.${projectName} = { uid = cfg.userUid; };
 
-    systemd.services = import ../lib { inherit lib pkgs; }.mkPodmanComposeService {
-        name = projectName;
-        composeFile = config.sops.templates."${projectName}.yml".path;
+    virtualisation.quadlet.containers = {
+        frigate = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "frigate";
+                Network = [ "${projectName}.network" ];
+                NetworkAlias = [ "frigate" ];
+                Image = "ghcr.io/blakeblackshear/frigate:stable";
+                Environment = { TZ = cfg.timezone; };
+                AddDevice = [ "/dev/dri:/dev/dri" ];
+                ShmSize = "128mb";
+                # compose `tmpfs: /tmp/cache,size=1000000000`
+                PodmanArgs = [ "--tmpfs" "/tmp/cache:size=1000000000" ];
+                Volume = [
+                    "${cfg.paths.config}/frigate:/config"
+                    "/etc/${config.environment.etc."config/frigate.yml".target}:/config/config.yml:ro"
+                    "${cfg.paths.data.hot}/frigate:/media/frigate"
+                ];
+                PublishPort = [
+                    "5001:8971"
+                    "5002:8554"
+                    "5003:8555/tcp"
+                    "5003:8555/udp"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        home-assistant = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "home-assistant";
+                Network = [ "${projectName}.network" ];
+                NetworkAlias = [ "home-assistant" ];
+                Image = "ghcr.io/home-assistant/home-assistant:stable";
+                Environment = { TZ = cfg.timezone; };
+                Volume = [
+                    "${cfg.paths.config}/home-assistant:/config"
+                    "/run/dbus:/run/dbus:ro"
+                ];
+                PublishPort = [ "5004:8123" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        mqtt = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "mqtt";
+                Network = [ "${projectName}.network" ];
+                NetworkAlias = [ "mqtt" ];
+                Image = "docker.io/library/eclipse-mosquitto:2";
+                Volume = [
+                    "${cfg.paths.config}/mosquitto:/mosquitto/config"
+                    "${cfg.paths.data.hot}/mosquitto:/mosquitto/data"
+                    "${cfg.paths.logs}/mosquitto:/mosquitto/log"
+                    "/etc/${config.environment.etc."config/mosquitto.conf".target}:/mosquitto/config/mosquitto.conf:ro"
+                ];
+                PublishPort = [ "5005:1883" ];
+            };
+            serviceConfig.Restart = "always";
+        };
     };
 }

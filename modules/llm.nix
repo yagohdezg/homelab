@@ -21,7 +21,7 @@ in
 
         serviceConfig = {
             # Single-model execution mapping your JSON fields directly to CLI flags.
-            ExecStart = "${pkgs.llama-cpp}/bin/llama-server --model ${modelFile} --alias qwen --host ${config.homelab.hosts.server.ip} --port 8090 --ctx-size ${toString config.homelab.services.llm.ctxSize} --batch-size ${toString config.homelab.services.llm.batchSize} --threads ${toString config.homelab.services.llm.threads} --n-gpu-layers ${toString config.homelab.services.llm.nGpuLayers}";
+            ExecStart = "${pkgs.llama-cpp}/bin/llama-server --model ${modelFile} --alias qwen --host 0.0.0.0 --port 8090 --ctx-size ${toString config.homelab.services.llm.ctxSize} --batch-size ${toString config.homelab.services.llm.batchSize} --threads ${toString config.homelab.services.llm.threads} --n-gpu-layers ${toString config.homelab.services.llm.nGpuLayers}";
 
             Restart = "on-failure";
             RestartSec = 10;

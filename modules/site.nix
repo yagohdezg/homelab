@@ -1,7 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
-    siteDns = config.sops.placeholder."site/dns";
+    siteDns = config.homelab.dns;
     serverIp = config.homelab.hosts.server.ip;
 in {
     # DNS Update Service
@@ -9,16 +9,14 @@ in {
         source = ../scripts/dns_update.py;
     };
 
-    sops.secrets."site/acme_email" = {};
-    sops.secrets."site/dns" = {};
-    sops.secrets."cloudfare_api_key" = {};
+    sops.secrets."site/cloudfare_api_key" = {};
     sops.templates."dns_update.py" = {
         content = builtins.replaceStrings
             [
                 "@cloudfareApiKey@"
             ]
             [
-                config.sops.placeholder."cloudfare_api_key"
+                config.sops.placeholder."site/cloudfare_api_key"
             ]
             (builtins.readFile ../scripts/dns_update.py);
         mode = "0700";
@@ -33,7 +31,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -44,7 +42,7 @@ in {
 
     security.acme = {
         acceptTerms = true;
-        defaults.email = config.sops.placeholder."site/acme_email";
+        defaults.email = config.homelab.acmeEmail;
     };
 
     services.nginx = {
@@ -99,14 +97,14 @@ in {
                 serverName = "requests.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
-                locations."/".proxyPass = "http://${serverIp}:5055";
+                locations."/".proxyPass = "http://${serverIp}:2002";
             };
             "nextcloud" = {
                 serverName = "nextcloud.${siteDns}";
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://${serverIp}:8091";
+                    proxyPass = "http://${serverIp}:3000";
                     extraConfig = ''
                         client_max_body_size 100G;
                     '';
@@ -117,8 +115,23 @@ in {
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://${serverIp}:8123";
+                    proxyPass = "http://${serverIp}:5004";
                     proxyWebsockets = true;
+                };
+            };
+            "immich" = {
+                serverName = "photos.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:2283";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size 50000M;
+                        proxy_request_buffering off;
+                        proxy_read_timeout 600s;
+                        proxy_send_timeout 600s;
+                    '';
                 };
             };
             "onlyoffice" = {
@@ -126,7 +139,7 @@ in {
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://${serverIp}:8093";
+                    proxyPass = "http://${serverIp}:3001";
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;
@@ -143,7 +156,7 @@ in {
                 enableACME = true;
                 forceSSL = true;
                 locations."/" = {
-                    proxyPass = "http://${serverIp}:3002";
+                    proxyPass = "http://${serverIp}:4000";
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;

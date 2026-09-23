@@ -1,13 +1,22 @@
 # config.nix — public-safe configuration values
 # Import this module in each host's module list in flake.nix.
 # Access values via config.homelab.<key> in any module.
-{ ... }:
+{ lib, ... }:
 
 {
-    homelab = {
+    options.homelab = lib.mkOption {
+        type = lib.types.attrs;
+        default = { };
+        description = "Central homelab configuration values.";
+    };
+
+    config.homelab = {
         user = "server";
         userUid = 1000;
         timezone = "Europe/Madrid";
+
+        dns = "example.com";
+        acmeEmail = "admin@example.com";
 
         openssh = {
             authorizedKeys = [
@@ -45,11 +54,30 @@
         paths = {
             data = {
                 cold = "/storage";
-                hot = "/home/server/data";
+                hot = "/var/lib/podman/data";
             };
-            logs = "/home/server/logs";
-            cache = "/home/server/cache";
-            config = "/home/server/config";
+            logs = "/var/log/podman";
+            cache = "/var/cache/podman";
+            config = "/var/lib/podman/config";
+            containers = "/var/lib/podman-images";
+        };
+
+        # Offsite backups
+        backup = {
+            immich = {
+                retention = {
+                    daily = 7;
+                    weekly = 4;
+                    monthly = 6;
+                };
+            };
+            nextcloud = {
+                retention = {
+                    daily = 7;
+                    weekly = 4;
+                    monthly = 6;
+                };
+            };
         };
 
         # Services

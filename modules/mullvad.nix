@@ -31,7 +31,7 @@
             [ config.sops.placeholder."mullvad/account" ]
             (builtins.readFile ../scripts/mullvad-conf.sh);
         
-        mode = "100";
+        mode = "0555";
     };
 
     systemd.services.mullvad-vpn = {
@@ -42,7 +42,7 @@
         serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${config.sops.templates."mullvad-conf.sh".path}";
+            ExecStart = "${pkgs.bash}/bin/bash ${config.sops.templates."mullvad-conf.sh".path}";
         };
     };
 }

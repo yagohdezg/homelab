@@ -20,9 +20,15 @@
         # VSCode Server
         nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
         nixos-vscode-server.inputs.nixpkgs.follows = "nixpkgs";
+
+        # Quadlet (rootless podman units without Home Manager)
+        quadlet-nix = {
+            url = "github:mirkolenz/quadlet-nix/v1";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-hardware, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
@@ -46,7 +52,7 @@
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
                     ./modules/site.nix
-                    ./modules/llm.nix
+                    # ./modules/llm.nix
                 ];
             };
 
@@ -58,14 +64,18 @@
                     ./config.nix
                     ./homelab/server/configuration.nix
                     ./homelab/server/hardware-configuration.nix
+                    quadlet-nix.nixosModules.default
+                    ./modules/storage.nix
+                    ./homelab/server/drives.nix
                     ./modules/mullvad.nix
-                    ./modules/drives.nix
                     ./modules/nextcloud.nix
-                    ./modules/sure.nix
-                    ./modules/media_server.nix
-                    ./modules/ups.nix
-                    ./modules/observability/observability.nix
+                    ./modules/finance.nix
+                    ./modules/mediaserver.nix
+                    # ./modules/minecraft.nix
+                    ./homelab/server/ups.nix
+                    ./modules/observability.nix
                     ./modules/home-assistant.nix
+                    ./modules/immich.nix
                 ];
             };
 

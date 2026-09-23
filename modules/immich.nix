@@ -1,0 +1,186 @@
+{ config, lib, pkgs, ... }:
+
+let
+    cfg = config.homelab;
+    projectName = "immich";
+
+    # Rootless podman won't create nested parents of bind-mount sources, so the
+    # per-service directories have to exist before the units start.
+    dirs = [
+        "${cfg.paths.data.hot}/immich/db"
+        "${cfg.paths.cache}/immich/model-cache"
+        "${cfg.paths.data.cold}/immich"
+    ];
+
+    dns = "10.64.0.1";
+in {
+    # 2283 = Immich web/API (proxied by nginx as photos.${cfg.dns})
+    networking.firewall.allowedTCPPorts = [ 2283 ];
+
+    systemd.tmpfiles.rules =
+        map (dir: "d ${dir} 0755 ${cfg.user} ${config.users.users.${cfg.user}.group} -") dirs
+        # The consistent Postgres dump is owner-only (it contains the full
+        # database).
+        ++ [
+            "d ${cfg.paths.data.hot}/immich/dumps 0700 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+        ];
+
+    sops.secrets."${projectName}/postgres_password" = {};
+
+    # Restore-side secret for the offsite backup: the restic repo password.
+    sops.secrets."${projectName}/restic_password" = {
+        owner = cfg.user;
+        mode = "0400";
+    };
+
+    # Only the DB password is secret; everything else is plain unit config.
+    sops.templates."${projectName}.env" = {
+        content = builtins.replaceStrings
+            [ "@postgresPassword@" ]
+            [ config.sops.placeholder."${projectName}/postgres_password" ]
+            ''
+                POSTGRES_PASSWORD=@postgresPassword@
+                DB_PASSWORD=@postgresPassword@
+            '';
+        mode = "0400";
+        owner = "server";
+    };
+
+    virtualisation.quadlet.enable = true;
+    virtualisation.quadlet.networks.${projectName} = { uid = cfg.userUid; };
+
+    virtualisation.quadlet.containers = {
+        # VectorChord-enabled Postgres image required by Immich.
+        "${projectName}-db" = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "${projectName}-db";
+                Network = [ "${projectName}.network" ];
+                # keep the compose service name resolvable (Immich defaults to "database")
+                NetworkAlias = [ "database" ];
+                Image = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0";
+                Environment = {
+                    POSTGRES_USER = "immich";
+                    POSTGRES_DB = "immich";
+                    POSTGRES_INITDB_ARGS = "--data-checksums";
+                };
+                EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
+                ShmSize = "128mb";
+                Volume = [ "${cfg.paths.data.hot}/immich/db:/var/lib/postgresql/data" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        "${projectName}-redis" = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "${projectName}-redis";
+                Network = [ "${projectName}.network" ];
+                NetworkAlias = [ "redis" ];
+                Image = "docker.io/valkey/valkey:9";
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        "${projectName}-machine-learning" = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "${projectName}-machine-learning";
+                Network = [ "${projectName}.network" ];
+                NetworkAlias = [ "immich-machine-learning" ];
+                Image = "ghcr.io/immich-app/immich-machine-learning:release";
+                PodmanArgs = [ "--cpus=2" ];
+                Memory = "2g";
+                DNS = dns;
+                Environment = { TZ = cfg.timezone; };
+                Volume = [ "${cfg.paths.cache}/immich/model-cache:/cache" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        "${projectName}-server" = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "${projectName}-server";
+                Network = [ "${projectName}.network" ];
+                Image = "ghcr.io/immich-app/immich-server:release";
+                Memory = "6g";
+                DNS = dns;
+                Environment = {
+                    TZ = cfg.timezone;
+                    DB_HOSTNAME = "database";
+                    DB_USERNAME = "immich";
+                    DB_DATABASE_NAME = "immich";
+                    REDIS_HOSTNAME = "redis";
+                    IMMICH_MACHINE_LEARNING_URL = "http://immich-machine-learning:3003";
+                };
+                EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
+                PublishPort = [ "2283:2283" ];
+                Volume = [ "${cfg.paths.data.cold}/immich:/data" ];
+            };
+            unitConfig = {
+                Requires = [ "${projectName}-db.service" "${projectName}-redis.service" "${projectName}-machine-learning.service" ];
+                After = [ "${projectName}-db.service" "${projectName}-redis.service" "${projectName}-machine-learning.service" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+    };
+
+    # Node/V8 keeps its heap high-water mark after bulk imports and never
+    # returns it to the OS, so recycle the server process nightly.
+    systemd.user.services."${projectName}-server-restart" = {
+        description = "Restart the Immich server container";
+        serviceConfig = {
+            Type = "oneshot";
+            Environment = "XDG_RUNTIME_DIR=/run/user/${toString cfg.userUid}";
+            ExecStart = "${pkgs.systemd}/bin/systemctl --user restart ${projectName}-server.service";
+        };
+    };
+
+    systemd.user.timers."${projectName}-server-restart" = {
+        description = "Daily restart of the Immich server container";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnCalendar = "*-*-* 04:00:00";
+            Persistent = true;
+        };
+    };
+
+    services.restic.backups.${projectName} = {
+        user = cfg.user;
+        repository = "rclone:gdrive-nextcloud:/immich";
+        passwordFile = config.sops.secrets."${projectName}/restic_password".path;
+        initialize = true;
+
+        paths = [
+            "${cfg.paths.data.cold}/immich"
+            "${cfg.paths.data.hot}/immich/dumps"
+        ];
+
+        backupPrepareCommand = ''
+            set -euo pipefail
+            export XDG_RUNTIME_DIR=/run/user/${toString cfg.userUid}
+            ${config.virtualisation.podman.package}/bin/podman exec ${projectName}-db \
+                pg_dumpall --clean --if-exists --username=immich \
+                > ${cfg.paths.data.hot}/immich/dumps/immich-db.sql
+        '';
+
+        backupCleanupCommand = ''
+            rm -f ${cfg.paths.data.hot}/immich/dumps/immich-db.sql
+        '';
+
+        pruneOpts = [
+            "--keep-daily ${toString cfg.backup.immich.retention.daily}"
+            "--keep-weekly ${toString cfg.backup.immich.retention.weekly}"
+            "--keep-monthly ${toString cfg.backup.immich.retention.monthly}"
+        ];
+
+        checkOpts = [ "--with-cache" ];
+
+        timerConfig = {
+            OnCalendar = "daily";
+            Persistent = true;
+            RandomizedDelaySec = "1h";
+        };
+    };
+}

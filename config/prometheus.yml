@@ -28,6 +28,25 @@ scrape_configs:
         labels:
           service: 'server-podman'
 
+  - job_name: 'server-systemd'
+    static_configs:
+      - targets: ['localhost:9256']
+        labels:
+          service: 'server'
+    metric_relabel_configs:
+      # groupname looks like "[/system.slice/foo.service]"; expose the unit.
+      # Tolerates nested container cgroups (e.g. "foo.service/crun-...").
+      - source_labels: [groupname]
+        regex: '.*/([^/\]]+)\.service(?:[/\]].*)?$'
+        target_label: unit
+        replacement: '$1'
+
+  - job_name: 'server-smart'
+    static_configs:
+      - targets: ['localhost:9633']
+        labels:
+          service: 'server'
+
   - job_name: 'mac-mini'
     static_configs:
       - targets: ['@macMiniHost@:9100']
