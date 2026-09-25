@@ -1,0 +1,43 @@
+# Shared 1080p quality profile + x265/x264 scoring.
+# Included by each instance via `include: - template: 1080p`.
+#
+# Qualities: Bluray-1080p and WEB 1080p only (no Remux, no HDTV, no 4K).
+# Upgrade allowed, ranking by custom format score. `quality_definition` is NOT
+# here because its type differs per app (series / anime / movie).
+#
+# until_score is the max achievable score here: spanish(5000) + x265(2000) = 7000.
+# Keep it in sync with the scores below if you change them.
+
+quality_profiles:
+  - name: 1080p
+    language: Original
+    upgrade:
+      allowed: true
+      until_quality: Bluray-1080p
+      until_score: 7000
+    min_format_score: 0
+    quality_sort: top
+    qualities:
+      - name: Bluray-1080p
+      - name: WEB 1080p
+        qualities:
+          - WEBDL-1080p
+          - WEBRip-1080p
+
+custom_formats:
+  - trash_ids: [uploaders-spanish]
+    assign_scores_to:
+      - name: 1080p
+        score: 5000
+  - trash_ids: [uploaders-untrusted]
+    assign_scores_to:
+      - name: 1080p
+        score: -10000
+  - trash_ids: [x265]
+    assign_scores_to:
+      - name: 1080p
+        score: 2000
+  - trash_ids: [x264]
+    assign_scores_to:
+      - name: 1080p
+        score: 0

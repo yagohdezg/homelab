@@ -1,0 +1,60 @@
+qbt:
+  host: host.containers.internal:8080
+  user: "@qbittorrentUser@"
+  pass: "@qbittorrentPassword@"
+
+settings:
+  nohardlinks_tag: old
+  disable_qbt_default_share_limits: true
+  tag_nohardlinks_filter_completed: true
+  share_limits_filter_completed: true
+
+directory:
+  root_dir: /downloads
+
+cat:
+  movies: /downloads
+  tv: /downloads
+  anime: /downloads
+  cross-seed-link: /downloads
+
+commands:
+  tag_nohardlinks: true
+  share_limits: true
+  recheck: false
+  cat_update: false
+  tag_update: false
+  rem_unregistered: false
+  rem_orphaned: false
+  tag_tracker_error: false
+  skip_cleanup: true
+  skip_qb_version_check: false
+  dry_run: false
+
+recyclebin:
+  enabled: false
+
+# Check the categories the *arrs and cross-seed write to.
+nohardlinks:
+  movies:
+    ignore_root_dir: true
+  tv:
+    ignore_root_dir: true
+  anime:
+    ignore_root_dir: true
+  cross-seed-link:
+    ignore_root_dir: true
+
+share_limits:
+  old:
+    priority: 1
+    include_any_tags:
+      - old
+    max_ratio: 1.0
+    # Vetoes the ratio trigger until the torrent has seeded this long, giving
+    # "ratio >= 1.0 AND >= 30 days". No max_seeding_time => time alone never
+    # deletes a torrent that hasn't reached the ratio.
+    min_seeding_time: 30d
+    cleanup: true
+    add_group_to_tag: false
+    share_limit_action: Default

@@ -4,6 +4,11 @@
 // https://www.cross-seed.org
 const mediaHost = "@mediaHost@";
 const torznabIndexers = "@torznabIndexers@".split(",");
+// qBittorrent credentials are injected as env vars (from sops) and must be
+// percent-encoded: cross-seed parses the client URL with `new URL()`, which
+// rejects URL-unsafe characters in userinfo.
+const qbitUser = encodeURIComponent(process.env.QBITTORRENT_USER || "");
+const qbitPass = encodeURIComponent(process.env.QBITTORRENT_PASSWORD || "");
 
 module.exports = {
     /**
@@ -94,7 +99,7 @@ module.exports = {
      * https://www.cross-seed.org/docs/basics/options#torrentclients
      */
     torrentClients: [
-        "qbittorrent:http://@qbittorrentUser@:@qbittorrentPassword@@host.containers.internal:8080"
+        `qbittorrent:http://${qbitUser}:${qbitPass}@host.containers.internal:8080`
     ],
     /**
      * END OF POTENTIALLY SENSITIVE CONFIGURATION OPTIONS

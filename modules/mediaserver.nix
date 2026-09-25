@@ -1,52 +1,384 @@
 { config, lib, pkgs, ... }:
 
 let
+    cfg = config.homelab;
     projectName = "mediaserver";
-    podman = import ../lib { inherit lib pkgs; };
+    media = "${cfg.paths.data.cold}/media";
+    qbitImage = "localhost/qbittorrent-vuetorrent:latest";
+    lsioEnv = { PUID = "1000"; PGID = "1000"; TZ = cfg.timezone; };
 in {
-    networking.firewall.allowedTCPPorts = (pkgs.lib.range 2000 2008);
+    networking.firewall.allowedTCPPorts = [ 8080 ] ++ (pkgs.lib.range 2000 2009);
 
-    environment.etc."images/qbittorrent.Dockerfile" = {
-        source = ../images/qbittorrent.Dockerfile;
-        mode = "600";
-        user = "server";
-    };
+    sops.secrets."prowlarr/api_key" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."cross-seed/jackett_api_key" = {};
+    sops.secrets."cross-seed/sonarr_api_key" = {};
+    sops.secrets."cross-seed/sonarr_anime_api_key" = {};
+    sops.secrets."cross-seed/radarr_api_key" = {};
+    sops.secrets."cross-seed/torznab_indexers" = {};
+    sops.secrets."qbit/username" = {};
+    sops.secrets."qbit/password" = {};
+    sops.secrets."qbit/apikey" = {};
 
-    environment.etc."config/cross-seed.js" = {
-        source = ../config/cross-seed.js;
-        mode = "600";
-        user = "server";
-    };
-
-    sops.templates."${projectName}.yml" = {
+    sops.templates."cross-seed.js" = {
         content = builtins.replaceStrings
-            [ 
-                "@configPath@"
-                "@cachePath@"
-                "@dataPath@"
-                "@timezone@"
-                "@crossSeedConf@"
+            [
+                "@jackettApiKey@"
+                "@sonarrApiKey@"
+                "@sonarrAnimeApiKey@"
+                "@radarrApiKey@"
+                "@mediaHost@"
+                "@torznabIndexers@"
             ]
             [
-                config.homelab.paths.config
-                config.homelab.paths.cache
-                "${config.homelab.paths.data.cold}/media"
-                config.homelab.timezone
-                config.etc."config/cross-seed.js".path
+                config.sops.placeholder."cross-seed/jackett_api_key"
+                config.sops.placeholder."cross-seed/sonarr_api_key"
+                config.sops.placeholder."cross-seed/sonarr_anime_api_key"
+                config.sops.placeholder."cross-seed/radarr_api_key"
+                "localhost"
+                config.sops.placeholder."cross-seed/torznab_indexers"
             ]
-            (builtins.readFile "../images/${projectName}.yml");
-        
+            (builtins.readFile ../config/cross-seed.js);
+
         mode = "600";
         owner = "server";
     };
 
-    systemd.services = podman.mkPodmanComposeService {
-        name = projectName;
-        composeFile = config.sops.templates."${projectName}.yml".path;
-        # podman snapshots the nodes present in /dev/dri when it creates the
-        # jellyfin container (directory --device). Wait for i915's render node
-        # so the container always gets renderD128 for hardware transcoding.
-        wants = [ "network-online.target" "dev-dri-renderD128.device" ];
-        after = [ "dev-dri-renderD128.device" ];
+    # qBittorrent credentials for cross-seed, injected as env vars so its JS
+    # config can percent-encode them into the client URL. sops placeholders
+    # cannot transform values, and cross-seed parses the URL with `new URL()`.
+    sops.templates."cross-seed.env" = {
+        content = ''
+            QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
+            QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
+        '';
+        mode = "0600";
+        owner = "server";
+    };
+
+    # Prowlarr pins its API key via env override (overrides config.xml).
+    sops.templates."prowlarr.env" = {
+        content = "PROWLARR__AUTH__APIKEY=${config.sops.placeholder."prowlarr/api_key"}\n";
+        mode = "0400";
+        owner = "server";
+    };
+
+    # Configarr secrets, consumed via the `!env` tag in config/configarr.yml.
+    # Adding a tracker = one line here + one entry in the YAML.
+    sops.templates."configarr.env" = {
+        content = ''
+            SONARR_API_KEY=${config.sops.placeholder."cross-seed/sonarr_api_key"}
+            SONARR_ANIME_API_KEY=${config.sops.placeholder."cross-seed/sonarr_anime_api_key"}
+            RADARR_API_KEY=${config.sops.placeholder."cross-seed/radarr_api_key"}
+            PROWLARR_API_KEY=${config.sops.placeholder."prowlarr/api_key"}
+            QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
+            QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+        '';
+        mode = "0400";
+        owner = "server";
+    };
+
+    # qbit_manage config: hardlink-aware cleanup of upgraded ("old") torrents.
+    sops.templates."qbit-manage.yml" = {
+        content = builtins.replaceStrings
+            [ "@qbittorrentUser@" "@qbittorrentPassword@" ]
+            [
+                config.sops.placeholder."qbit/username"
+                config.sops.placeholder."qbit/password"
+            ]
+            (builtins.readFile ../config/qbit-manage.yml);
+        mode = "0600";
+        owner = "server";
+    };
+
+    # Tags single-episode torrents so season packs can be searched for later.
+    sops.templates."qbt_single_ep_tag.py" = {
+        content = builtins.replaceStrings
+            [ "@qbittorrentApiKey@" ]
+            [
+                config.sops.placeholder."qbit/apikey"
+            ]
+            (builtins.readFile ../scripts/qbt_single_ep_tag.py);
+        mode = "0700";
+        owner = "server";
+    };
+
+    virtualisation.quadlet.enable = true;
+    virtualisation.quadlet.pods.${projectName} = {
+        uid = cfg.userUid;
+        podConfig = {
+            PodName = projectName;
+            UserNS = "keep-id";
+            PublishPort = [
+                "2000:8096"  # jellyfin
+                "2002:5055"  # jellyseerr
+                "2003:7878"  # radarr
+                "2004:8989"  # sonarr
+                "2005:9898"  # sonarr-anime
+                "2006:6767"  # bazarr
+                "2007:9117"  # jackett
+                "2008:2468"  # cross-seed
+                "2009:9696"  # prowlarr
+            ];
+        };
+    };
+
+    virtualisation.quadlet.builds."${projectName}-qbittorrent" = {
+        uid = cfg.userUid;
+        buildConfig = {
+            ImageTag = qbitImage;
+            File = "${../images/qbittorrent.Dockerfile}";
+            SetWorkingDirectory = "${../images}";
+        };
+    };
+
+    virtualisation.quadlet.containers = {
+        qbittorrent = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "qbittorrent";
+                Network = [ "host" ];
+                UserNS = "keep-id";
+                Image = qbitImage;
+                Environment = { QBT_LEGAL_NOTICE = "confirm"; };
+                StopTimeout = 120;
+                Volume = [
+                    "${cfg.paths.config}/qbittorrent:/config"
+                    "${media}/downloads:/downloads"
+                ];
+            };
+            serviceConfig = {
+                Restart = "always";
+                TimeoutStopSec = 150;
+                ExecStartPre = [
+                    "${pkgs.coreutils}/bin/rm -f ${cfg.paths.config}/qbittorrent/qBittorrent/config/lockfile ${cfg.paths.config}/qbittorrent/qBittorrent/config/ipc-socket"
+                ];
+            };
+        };
+
+        jellyfin = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "jellyfin";
+                Pod = [ "${projectName}.pod" ];
+                User = "1000";
+                Image = "docker.io/jellyfin/jellyfin:12.0";
+                AddDevice = [ "/dev/dri:/dev/dri" ];
+                Environment = { JELLYFIN_PublishedServerUrl = "http://localhost:8096"; };
+                Volume = [
+                    "${cfg.paths.config}/jellyfin:/config"
+                    "${cfg.paths.cache}/jellyfin:/cache"
+                    "${media}/library:/media:ro"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        jellyseerr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "jellyseerr";
+                Pod = [ "${projectName}.pod" ];
+                Image = "docker.io/seerr/seerr:latest";
+                Environment = { LOG_LEVEL = "info"; TZ = cfg.timezone; };
+                Volume = [ "${cfg.paths.config}/jellyseerr:/app/config" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        jackett = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "jackett";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/jackett:latest";
+                Environment = lsioEnv;
+                Volume = [
+                    "${cfg.paths.config}/jackett:/config"
+                    "${media}/downloads:/downloads"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        prowlarr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "prowlarr";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/prowlarr:latest";
+                Environment = lsioEnv;
+                EnvironmentFile = [ config.sops.templates."prowlarr.env".path ];
+                Volume = [ "${cfg.paths.config}/prowlarr:/config" ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        radarr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "radarr";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/radarr:latest";
+                Environment = lsioEnv;
+                Volume = [
+                    "${cfg.paths.config}/radarr:/config"
+                    "${media}:/data"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        sonarr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "sonarr";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/sonarr:latest";
+                Environment = lsioEnv;
+                Volume = [
+                    "${cfg.paths.config}/sonarr:/config"
+                    "${media}:/data"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        sonarr-anime = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "sonarr-anime";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/sonarr:latest";
+                Environment = lsioEnv;
+                Volume = [
+                    "${cfg.paths.config}/sonarr-anime:/config"
+                    "${media}:/data"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        bazarr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "bazarr";
+                Pod = [ "${projectName}.pod" ];
+                Image = "lscr.io/linuxserver/bazarr:latest";
+                Environment = lsioEnv;
+                Volume = [
+                    "${cfg.paths.config}/bazarr:/config"
+                    "${media}:/data"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        cross-seed = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "cross-seed";
+                Pod = [ "${projectName}.pod" ];
+                Image = "docker.io/crossseed/cross-seed:latest";
+                Exec = "daemon";
+                EnvironmentFile = [ config.sops.templates."cross-seed.env".path ];
+                Volume = [
+                    "${cfg.paths.config}/cross-seed:/config"
+                    "${config.sops.templates."cross-seed.js".path}:/config/config.js:ro"
+                    "${cfg.paths.config}/qbittorrent/qBittorrent/data/BT_backup:/torrents:ro"
+                    "${media}/downloads:/downloads"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        qbit-manage = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "qbit-manage";
+                Pod = [ "${projectName}.pod" ];
+                User = "1000";
+                Image = "ghcr.io/stuffanthings/qbit_manage:latest";
+                Environment = {
+                    TZ = cfg.timezone;
+                    QBT_RUN = "false";
+                    QBT_SCHEDULE = "1440";  # minutes => daily
+                    QBT_CONFIG_DIR = "/config";
+                    QBT_LOG_LEVEL = "INFO";
+                    QBT_SKIP_CLEANUP = "true";
+                };
+                Volume = [
+                    "${cfg.paths.config}/qbit-manage:/config"
+                    # Writable: qbit-manage rewrites config.yml to persist new
+                    # defaults on version upgrades. The source is the sops
+                    # template in /run (tmpfs), re-rendered on every activation,
+                    # so nothing persists on disk.
+                    "${config.sops.templates."qbit-manage.yml".path}:/config/config.yml"
+                    "${media}/downloads:/downloads"
+                ];
+            };
+            serviceConfig.Restart = "always";
+        };
+
+        configarr = {
+            uid = cfg.userUid;
+            containerConfig = {
+                ContainerName = "configarr";
+                Network = [ "host" ];
+                Image = "ghcr.io/raydak-labs/configarr:latest";
+                Environment = { TZ = cfg.timezone; };
+                EnvironmentFile = [ config.sops.templates."configarr.env".path ];
+                Volume = [
+                    "${../config/configarr.yml}:/app/config/config.yml:ro"
+                    "${../config/configarr-templates}:/app/templates:ro"
+                    "${cfg.paths.config}/configarr:/app/repositories"
+                ];
+            };
+            serviceConfig = {
+                Restart = "on-failure";
+                RestartSec = "30s";
+            };
+        };
+    };
+
+    systemd.services.qbt-single-ep-tag = {
+        description = "Tag single-episode torrents in qBittorrent";
+        after = [ "network.target" ];
+        path = [ pkgs.uv pkgs.python3 ];
+        serviceConfig = {
+            Type = "oneshot";
+            User = cfg.user;
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."qbt_single_ep_tag.py".path}";
+        };
+    };
+
+    systemd.timers.qbt-single-ep-tag = {
+        description = "Periodically tag single-episode torrents";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnCalendar = "hourly";
+            Persistent = true;
+        };
     };
 }
