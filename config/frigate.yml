@@ -4,9 +4,9 @@ mqtt:
 go2rtc:
     streams:
         ezviz_cam:
-            - rtsp://REDACTED@192.0.2.4:554/h264_stream
+            - rtsp://REDACTED@rtspPassword@@192.0.2.4:554/h264_stream
         ezviz_cam_sub:
-            - rtsp://REDACTED@192.0.2.4:554/Streaming/channels/102
+            - rtsp://REDACTED@rtspPassword@@192.0.2.4:554/Streaming/channels/102
 cameras:
     ezviz_cam:
         ffmpeg:

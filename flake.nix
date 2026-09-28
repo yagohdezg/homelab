@@ -19,7 +19,6 @@
 
         # VSCode Server
         nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
-        nixos-vscode-server.inputs.nixpkgs.follows = "nixpkgs";
 
         # Quadlet (rootless podman units without Home Manager)
         quadlet-nix = {
@@ -67,6 +66,7 @@
                     quadlet-nix.nixosModules.default
                     ./modules/storage.nix
                     ./homelab/server/drives.nix
+                    ./modules/wireguard.nix
                     ./modules/mullvad.nix
                     ./modules/nextcloud.nix
                     ./modules/finance.nix

@@ -9,7 +9,7 @@ in {
 
     wsl = {
         enable = true;
-        defaultUser = config.homelab.user or "azazel";
+        defaultUser = "azazel";
         docker-desktop.enable = true;
     };
 
@@ -42,11 +42,16 @@ in {
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
-        bun nodejs_20 opencode
+        bun nodejs opencode
         uv python314 gh
         python3Packages.huggingface-hub
     ];
 
+    sops.age.keyFile = "/etc/sops/age/keys.txt";
+    sops.age.sshKeyPaths = lib.mkForce [];
+    sops.secrets."wsl/hashed_password" = {
+        neededForUsers = true;
+    };
     users.users.azazel = {
         isNormalUser = true;
         extraGroups = [ "wheel" "audio" "podman" ];
@@ -83,8 +88,33 @@ in {
 
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '
-                alias switch_server="nixos-rebuild switch --flake .#server --target-host server@${config.homelab.hosts.server.ip} --sudo"
-                alias switch_mac="nixos-rebuild switch --flake .#mac-mini --target-host server@${config.homelab.wireguard.macMiniIp} --sudo"
+                # Deploy to a host: switch <server|mac-mini|local> (tab-completes)
+                switch() {
+                    local host="$1"
+                    local flake="$HOME/git/homelab"
+                    case "$host" in
+                        server)
+                            NIX_SSHOPTS='-o StrictHostKeyChecking=accept-new' \
+                                nixos-rebuild switch --flake "$flake#server" \
+                                --target-host server@${config.homelab.wireguard.serverAddress} \
+                                --build-host server@${config.homelab.wireguard.serverAddress} --sudo
+                            ;;
+                        mac-mini)
+                            NIX_SSHOPTS='-o StrictHostKeyChecking=accept-new' \
+                                nixos-rebuild switch --flake "$flake#mac-mini" \
+                                --target-host server@${config.homelab.wireguard.macMiniAddress} \
+                                --build-host server@${config.homelab.wireguard.macMiniAddress} --sudo
+                            ;;
+                        local)
+                            nixos-rebuild switch --flake "$flake#local" --sudo
+                            ;;
+                        *)
+                            echo "usage: switch <server|mac-mini|local>" >&2
+                            return 1
+                            ;;
+                    esac
+                }
+                complete -W "server mac-mini local" switch
             '';
         };
     };

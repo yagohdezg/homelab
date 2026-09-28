@@ -2,7 +2,7 @@
 
 let
     siteDns = config.homelab.dns;
-    serverIp = config.homelab.hosts.server.ip;
+    serverIp = config.homelab.wireguard.serverAddress;
 in {
     # DNS Update Service
     environment.etc."scripts/dns_update.py" = {

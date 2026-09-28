@@ -7,7 +7,7 @@ let
     qbitImage = "localhost/qbittorrent-vuetorrent:latest";
     lsioEnv = { PUID = "1000"; PGID = "1000"; TZ = cfg.timezone; };
 in {
-    networking.firewall.allowedTCPPorts = [ 8080 ] ++ (pkgs.lib.range 2000 2009);
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 8080 ] ++ (pkgs.lib.range 2003 2009);
 
     sops.secrets."prowlarr/api_key" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
@@ -370,6 +370,8 @@ in {
             Type = "oneshot";
             User = cfg.user;
             ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."qbt_single_ep_tag.py".path}";
+            Restart = "on-failure";
+            RestartSec = "30s";
         };
     };
 

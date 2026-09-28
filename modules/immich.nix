@@ -15,7 +15,7 @@ let
     dns = "10.64.0.1";
 in {
     # 2283 = Immich web/API (proxied by nginx as photos.${cfg.dns})
-    networking.firewall.allowedTCPPorts = [ 2283 ];
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2283 ];
 
     systemd.tmpfiles.rules =
         map (dir: "d ${dir} 0755 ${cfg.user} ${config.users.users.${cfg.user}.group} -") dirs

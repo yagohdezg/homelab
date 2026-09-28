@@ -15,7 +15,7 @@ let
         ONBOARDING_STATE = "invite_only";
     };
 in {
-    networking.firewall.allowedTCPPorts = [ 4000 4001 ];
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 4000 ];
 
     sops.secrets."finance/secret_key_base" = {};
     sops.secrets."finance/postgres_password" = {};
@@ -52,7 +52,6 @@ in {
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [ "${cfg.paths.data.hot}/finance-db:/var/lib/postgresql/data" ];
-                PublishPort = [ "4001:5432" ];
             };
             serviceConfig.Restart = "always";
         };

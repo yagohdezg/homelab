@@ -4,7 +4,7 @@ let
     cfg = config.homelab;
     projectName = "nextcloud";
 in {
-    networking.firewall.allowedTCPPorts = (pkgs.lib.range 3000 3001);
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = (pkgs.lib.range 3000 3001);
 
     sops.secrets."${projectName}/onlyoffice_jwt" = {};
     sops.secrets."${projectName}/mysql_password" = {};
@@ -25,7 +25,7 @@ in {
             ]
             [
                 cfg.dns
-                cfg.hosts.mac-mini.ip
+                cfg.wireguard.macMiniAddress
                 config.sops.placeholder."${projectName}/mysql_password"
                 config.sops.placeholder."${projectName}/mysql_root_password"
                 config.sops.placeholder."${projectName}/admin_password"

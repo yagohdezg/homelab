@@ -18,6 +18,7 @@ in {
     # there across reboots. Disabling extraction avoids the path being evaluated
     # on the local machine during remote builds (where /boot/asahi doesn't exist).
     # WiFi/BT/GPU won't work but this is a headless ethernet server.
+    hardware.asahi.enable = true;
     hardware.asahi.extractPeripheralFirmware = false;
 
     boot.tmp.useTmpfs = true;
@@ -33,7 +34,9 @@ in {
     console.keyMap = "es";
     time.timeZone = cfg.timezone;
     networking.useDHCP = lib.mkDefault true;
-    networking.firewall.allowedTCPPorts = [ 22 9100 ];
+    networking.firewall.allowedTCPPorts = [ 22 ];
+    # node_exporter is only scraped by Prometheus on server across the tunnel.
+    networking.firewall.interfaces.wg0.allowedTCPPorts = [ 9100 ];
 
     # IP forwarding for WireGuard NAT
     boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
@@ -43,9 +46,10 @@ in {
     '';
 
     # WireGuard — same peers as RPi, Mac Mini takes over 10.100.0.1
+    sops.secrets."wireguard/mac_private_key" = {};
+
     networking.wireguard.interfaces.wg0 = {
-        generatePrivateKeyFile = true;
-        privateKeyFile = "/etc/wireguard/wg0.priv";
+        privateKeyFile = config.sops.secrets."wireguard/mac_private_key".path;
         ips = [ "${cfg.wireguard.macMiniIp}" ];
         listenPort = 51820;
         peers = [
@@ -60,6 +64,10 @@ in {
             {
                 publicKey = "REDACTED_WG_PUBLIC_KEY";
                 allowedIPs = [ "10.100.0.4/32" ];
+            }
+            {
+                publicKey = "REDACTED_WG_PUBLIC_KEY";
+                allowedIPs = [ "10.100.0.5/32" ];
             }
         ];
     };

@@ -43,6 +43,8 @@
         wireguard = {
             subnet = "10.100.0.0/24";
             macMiniIp = "10.100.0.1/24";
+            macMiniAddress = "10.100.0.1";
+            serverAddress = "10.100.0.5";
         };
 
         # SSH

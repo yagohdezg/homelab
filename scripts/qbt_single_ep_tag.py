@@ -1,6 +1,7 @@
 import argparse
 import logging
 import re
+import time
 
 import requests
 
@@ -29,7 +30,22 @@ def main() -> int:
             "Authorization": f"Bearer {QB_API_KEY}",
         })
 
-        torrents = session.get(f"{args.url}/api/v2/torrents/info").json()
+        # qBittorrent runs as a separate (rootless) unit and may still be
+        # starting when this hourly job fires (e.g. right after a rebuild), so
+        # wait for it to accept connections instead of failing the run.
+        torrents = None
+        for attempt in range(1, 11):
+            try:
+                response = session.get(f"{args.url}/api/v2/torrents/info", timeout=10)
+                response.raise_for_status()
+                torrents = response.json()
+                break
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+                if attempt == 10:
+                    log.error("qBittorrent unreachable after %d attempts: %s", attempt, exc)
+                    return 1
+                log.warning("qBittorrent not ready (%d/10), retrying in 3s: %s", attempt, exc)
+                time.sleep(3)
 
         hashes = [
             t["hash"]

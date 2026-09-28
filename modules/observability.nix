@@ -5,8 +5,10 @@ let
     projectName = "observability";
     podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
 in {
-    # 3030 = Grafana (3000 collides with nextcloud); 9090 prometheus; 9100/9101/9256/9633 exporters
-    networking.firewall.allowedTCPPorts = [ 3030 9090 9100 9101 9256 9882 9633 ];
+    # 3030 = Grafana (3000 collides with nextcloud), reachable only over the
+    # wg-hub tunnel. Prometheus + all exporters are scraped over loopback and
+    # never need to be exposed.
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3030 ];
 
     # Prometheus Podman Exporter
     systemd.services.prometheus-podman-exporter = {
@@ -17,7 +19,7 @@ in {
 
         serviceConfig = {
             Type = "simple";
-            ExecStart = "${podmanExporter}/bin/prometheus-podman-exporter --web.listen-address :9882 --collector.enable-all --collector.enhance-metrics --collector.store_labels ";
+            ExecStart = "${podmanExporter}/bin/prometheus-podman-exporter --web.listen-address 127.0.0.1:9882 --collector.enable-all --collector.enhance-metrics --collector.store_labels ";
             User = "server";
             Group = "podman";
             Environment = "CONTAINER_HOST=unix:///run/user/${toString config.users.users.server.uid}/podman/podman.sock";
@@ -30,14 +32,14 @@ in {
         node = {
             enable = true;
             port = 9100;
-            listenAddress = "0.0.0.0";
+            listenAddress = "127.0.0.1";
             enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
         };
 
         nut = {
             enable = true;
             port = 9101;
-            listenAddress = "0.0.0.0";
+            listenAddress = "127.0.0.1";
             nutServer = "127.0.0.1";
         };
         # Per-cgroup CPU/RAM, grouped by systemd unit (covers system + quadlet
@@ -45,7 +47,7 @@ in {
         process = {
             enable = true;
             port = 9256;
-            listenAddress = "0.0.0.0";
+            listenAddress = "127.0.0.1";
             settings.process_names = [
                 { name = "{{.Cgroups}}"; cmdline = [ ".+" ]; }
             ];
@@ -55,14 +57,14 @@ in {
         # The module grants the needed caps and sets up the NVMe udev ACL.
         smartctl = {
             enable = true;
-            listenAddress = "0.0.0.0";
+            listenAddress = "127.0.0.1";
             maxInterval = "60s";
         };
     };
 
     environment.etc."config/prometheus.yml" = {
         source = pkgs.replaceVars ../config/prometheus.yml {
-            macMiniHost = cfg.hosts.mac-mini.ip;
+            macMiniHost = cfg.wireguard.macMiniAddress;
         };
         mode = "644";
         user = "server";
@@ -89,7 +91,7 @@ in {
                 ContainerName = "prometheus";
                 Network = [ "host" ];
                 Image = "docker.io/prom/prometheus:latest";
-                Exec = "--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=${cfg.services.observability.retention}";
+                Exec = "--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --web.listen-address=127.0.0.1:9090 --storage.tsdb.retention.time=${cfg.services.observability.retention}";
                 Volume = [
                     "/etc/${config.environment.etc."config/prometheus.yml".target}:/etc/prometheus/prometheus.yml"
                     "${cfg.paths.data.hot}/prometheus:/prometheus:U"

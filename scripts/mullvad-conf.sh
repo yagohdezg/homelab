@@ -11,5 +11,9 @@ fi
 
 /run/current-system/sw/bin/mullvad lan set allow
 /run/current-system/sw/bin/mullvad relay set location es
+# Kill switch: block all non-tunnel traffic while the VPN is down, so
+# qbittorrent (and everything else) can never leak onto the physical NIC.
+# LAN sharing stays allowed, so local/nginx access is unaffected.
+/run/current-system/sw/bin/mullvad lockdown-mode set on
 /run/current-system/sw/bin/mullvad connect
 /run/current-system/sw/bin/mullvad auto-connect set on
