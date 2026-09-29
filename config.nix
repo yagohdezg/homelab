@@ -13,6 +13,13 @@
     config.homelab = {
         user = "server";
         userUid = 1000;
+        # Dedicated unprivileged user for the whole AI stack (Open WebUI,
+        # LiteLLM, SearXNG, Open Terminal). Rootless podman maps container root
+        # to the *host user* running podman, so isolating the stack here means a
+        # container escape lands as `ai`, not as `server`.
+        aiUser = "ai";
+        aiUid = 1001;
+        aiGroup = "ai";
         timezone = "Europe/Madrid";
 
         dns = "example.com";
@@ -97,6 +104,9 @@
                 batchSize = 512;
                 threads = 4;
                 nGpuLayers = 99;
+            };
+            openWebui = {
+                adminEmail = "admin@example.com";
             };
             observability = {
                 retention = "365d";

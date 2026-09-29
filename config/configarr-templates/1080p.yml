@@ -1,9 +1,13 @@
 # Shared 1080p quality profile + x265/x264 scoring.
 # Included by each instance via `include: - template: 1080p`.
 #
-# Qualities: Bluray-1080p and WEB 1080p only (no Remux, no HDTV, no 4K).
-# Upgrade allowed, ranking by custom format score. `quality_definition` is NOT
-# here because its type differs per app (series / anime / movie).
+# Qualities: Bluray-1080p and WEB 1080p only (no Remux, no HDTV, no 4K), all
+# grouped together so Bluray/WEB count as the *same* quality. Upgrades are then
+# decided purely by custom format score, not by quality rank. `quality_definition`
+# is NOT here because its type differs per app (series / anime / movie).
+#
+# upgrade.min_format_score: 1 => a release only replaces the existing file when
+# its custom format score is strictly higher.
 #
 # until_score is the max achievable score here: spanish(5000) + x265(2000) = 7000.
 # Keep it in sync with the scores below if you change them.
@@ -12,14 +16,15 @@ quality_profiles:
   - name: 1080p
     upgrade:
       allowed: true
-      until_quality: Bluray-1080p
+      until_quality: 1080p
       until_score: 7000
+      min_format_score: 1
     min_format_score: 0
     quality_sort: top
     qualities:
-      - name: Bluray-1080p
-      - name: WEB 1080p
+      - name: 1080p
         qualities:
+          - Bluray-1080p
           - WEBDL-1080p
           - WEBRip-1080p
 

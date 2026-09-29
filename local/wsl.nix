@@ -42,6 +42,7 @@ in {
     programs.nix-ld.enable = true;
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
+        sops ssh-to-age age
         bun nodejs opencode
         uv python314 gh
         python3Packages.huggingface-hub
@@ -85,6 +86,7 @@ in {
                 # Add your custom bash aliases and settings
                 export EDITOR=vim
                 export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+                export SOPS_AGE_KEY="$(nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519" 2>/dev/null)"
 
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '

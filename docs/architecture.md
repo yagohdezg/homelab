@@ -64,6 +64,7 @@ modules/                       # reusable NixOS modules (see host import lists)
   mediaserver.nix              # *arr stack pod, jellyfin, qbittorrent (VPN-bound)
   observability.nix            # prometheus + grafana + node/nut/podman exporters
   home-assistant.nix           # home-assistant + frigate + mosquitto
+  open-webui.nix               # Open WebUI + LiteLLM + SearXNG + Open Terminal (server)
   llm.nix                      # llama.cpp llama-server (mac-mini)
   minecraft.nix                # NeoForge server (currently NOT imported)
 
@@ -93,7 +94,7 @@ Public-safe constants only, exposed as `config.homelab.<key>` in every module.
 Modules read from here rather than hardcoding; when adding a tunable, add it
 here and reference `config.homelab...`.
 
-Key values: `user=server`, `userUid=1000`, `timezone`, `dns=example.com`,
+Key values: `user=server`, `userUid=1000`, `aiUser=ai`, `aiUid=1001`, `timezone`, `dns=example.com`,
 `acmeEmail`, `hosts.{server,mac-mini,camera}.ip`, `wireguard.*`,
 `paths.data.{cold,hot}`, `paths.{logs,cache,config,containers}`,
 `services.{prometheus,mullvad,llm,observability,dnsUpdate}`.
@@ -107,10 +108,14 @@ Key values: `user=server`, `userUid=1000`, `timezone`, `dns=example.com`,
 
 - `virtualisation.podman` + `virtualisation.quadlet.enable` are set per host
   (server via `configuration.nix`, mac-mini via module, local via `wsl.nix`).
-- All app containers are **rootless user units for user `server` (uid 1000)**:
-  quadlet entries set `uid = cfg.userUid`, so they are generated into the user
-  scope, not system scope. **This is required** — a plain rootless container
-  without a resolvable user scope cannot reference e.g. `nextcloud.network`.
+- All app containers are **rootless user units**, generated into a user scope
+  (not system scope). **This is required** — a plain rootless container without
+  a resolvable user scope cannot reference e.g. `nextcloud.network`.
+  - Most services run as `uid = cfg.userUid` (`server`, uid 1000).
+  - The **AI stack** (`open-webui`, `litellm`, `litellm-db`, `searxng`,
+    `open-terminal`) runs as `uid = cfg.aiUid` (`ai`, uid 1001). Rootless podman
+    maps container root to the host user running podman, so this confines a
+    container escape to `ai` instead of the admin `server`.
 - `modules/storage.nix` creates the podman roots as user-owned dirs and pins
   the overlay `graphroot` to `paths.containers` (`/var/lib/podman-images`) via
   `~/.config/containers/storage.conf`, keeping images off the root FS.
@@ -158,7 +163,8 @@ Ingress terminates on **mac-mini**, not server:
 - `modules/site.nix` (mac-mini) runs nginx with Let's Encrypt (ACME) and
   security headers, and proxies each `*.example.com` vhost to the server's
   WireGuard address `10.100.0.5` (e.g. `watch.*`→server:2000, `requests.*`→2002,
-  `nextcloud.*`→3000, `ha.*`→5004, `office.*`→3001, `finance.*`→4000). Those
+  `nextcloud.*`→3000, `ha.*`→5004, `office.*`→3001, `finance.*`→4000,
+  `chat.*`→3010, `llm.*`→3011). Those
   origin ports are firewall-scoped to the `wg-hub` interface, so they are not
   reachable from the LAN.
 - **`dns-update`** (`scripts/dns_update.py`, sops-templated) polls the public
@@ -184,6 +190,11 @@ Ingress terminates on **mac-mini**, not server:
 | nextcloud | server | 3000 | nextcloud.nix |
 | onlyoffice | server | 3001 | nextcloud.nix |
 | finance (Sure) web / db | server | 4000 / 4001 | finance.nix |
+| open-webui | server | 3010 | open-webui.nix |
+| litellm + postgres | server | 3011 | open-webui.nix |
+| searxng (web search) | server | internal | open-webui.nix |
+| open-terminal (sandbox) | server | internal | open-webui.nix |
+| ai-redis (Open WebUI sessions/cache) | server | internal | open-webui.nix |
 | jellyfin..cross-seed pod | server | 2000–2008 | mediaserver.nix |
 | qbittorrent | server | 8080 | mediaserver.nix |
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
@@ -242,8 +253,8 @@ fails on the read-only EFI var store unless
 - **Add a service**: create `modules/<name>.nix`, add it to the right host's
   `modules` list in `flake.nix`, open its firewall port in the module, add a
   nav/site entry in `modules/site.nix` if it needs external TLS.
-- **`uid = config.homelab.userUid`** on every quadlet container/pod/network —
-  without it the unit lands in the wrong scope.
+- **`uid = config.homelab.userUid`** (or `aiUid` for the AI stack) on every
+  quadlet container/pod/network — without it the unit lands in the wrong scope.
 - **Keep secrets out of `config.nix`, `environment.etc` sources, and unit
   `Exec`/`Environment` literals.** Use sops templates.
 - **systemd-boot/EFI**: mac-mini must never touch EFI vars (`canTouchEfiVariables

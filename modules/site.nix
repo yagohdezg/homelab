@@ -31,7 +31,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} llm.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -162,6 +162,56 @@ in {
                         proxy_set_header X-Forwarded-Host $http_host;
                         client_max_body_size 100M;
                     '';
+                };
+            };
+            "open-webui" = {
+                serverName = "chat.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:3010";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size 100M;
+                        proxy_read_timeout 3600s;
+                        proxy_send_timeout 3600s;
+                    '';
+                };
+            };
+            # LiteLLM: /v1 is public so any user's browser can use their own
+            # virtual key via an Open WebUI Direct Connection. Everything else
+            # (Admin UI, /key, /user, /team, /budget, /model, ...) is WireGuard-only.
+            "litellm" = {
+                serverName = "llm.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations = {
+                    "/v1/" = {
+                        proxyPass = "http://${serverIp}:3011";
+                        proxyWebsockets = true;
+                        extraConfig = ''
+                            client_max_body_size 100M;
+                            proxy_read_timeout 3600s;
+                            proxy_send_timeout 3600s;
+                        '';
+                    };
+                    "/health" = {
+                        proxyPass = "http://${serverIp}:3011";
+                    };
+                    "/" = {
+                        proxyPass = "http://${serverIp}:3011";
+                        proxyWebsockets = true;
+                        extraConfig = ''
+                            # Admin UI + management routes: VPN and LAN only.
+                            # (A VPN client with split tunnelling reaches the
+                            # public hostname via the LAN gateway, so 192.0.2.0/24
+                            # is needed too; drop it if you only ever use the
+                            # 10.100.0.5:<port> URL.)
+                            allow 10.100.0.0/24;
+                            allow 192.0.2.0/24;
+                            deny all;
+                        '';
+                    };
                 };
             };
         };
