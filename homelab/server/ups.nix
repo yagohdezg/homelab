@@ -6,6 +6,8 @@
         usbutils
     ];
 
+    sops.secrets."upsmon/password" = {};
+
     power.ups = {
         enable = true;
         mode = "standalone";
@@ -24,7 +26,7 @@
         # 2. Server User
         # 'upsd' needs a user defined so the monitor can connect to it.
         users.upsmon = {
-            passwordFile = "/etc/nixos/secrets/upsmon";
+            passwordFile = config.sops.secrets."upsmon/password".path;
             upsmon = "primary";
         };
 
@@ -34,7 +36,7 @@
             user = "upsmon";
             system = "ups@localhost"; # "ups" here matches "ups.ups" above
             type = "primary";
-            passwordFile = "/etc/nixos/secrets/upsmon";
+            passwordFile = config.sops.secrets."upsmon/password".path;
         };
     };
 }

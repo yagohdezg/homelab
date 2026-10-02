@@ -36,7 +36,7 @@ Modules are composed per host. **A module is only active on a host if that
 host's list imports it** — grep `flake.nix` first when looking for a service.
 
 - **`server`**: `config.nix`, `homelab/server/{configuration,hardware-configuration,drives,ups}.nix`,
-  `modules/{storage,mullvad,nextcloud,finance,mediaserver,observability,home-assistant}.nix`.
+  `modules/{storage,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,vert}.nix`.
   (`modules/minecraft.nix` exists but its import is commented out.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
   `modules/{site,llm}.nix`, plus `nixos-apple-silicon` support.
@@ -65,6 +65,8 @@ modules/                       # reusable NixOS modules (see host import lists)
   observability.nix            # prometheus + grafana + node/nut/podman exporters
   home-assistant.nix           # home-assistant + frigate + mosquitto
   open-webui.nix               # Open WebUI + LiteLLM + SearXNG + Open Terminal (server)
+  vert.nix                     # VERT file-conversion UI + vertd (server); builds
+                               # upstream's Containerfile from upstream main
   llm.nix                      # llama.cpp llama-server (mac-mini)
   minecraft.nix                # NeoForge server (currently NOT imported)
 
@@ -164,7 +166,7 @@ Ingress terminates on **mac-mini**, not server:
   security headers, and proxies each `*.example.com` vhost to the server's
   WireGuard address `10.100.0.5` (e.g. `watch.*`→server:2000, `requests.*`→2002,
   `nextcloud.*`→3000, `ha.*`→5004, `office.*`→3001, `finance.*`→4000,
-  `chat.*`→3010, `llm.*`→3011). Those
+  `chat.*`→3010, `llm.*`→3011, `vert.*`→3012 with `/api/`→24153). Those
   origin ports are firewall-scoped to the `wg-hub` interface, so they are not
   reachable from the LAN.
 - **`dns-update`** (`scripts/dns_update.py`, sops-templated) polls the public
@@ -198,6 +200,8 @@ Ingress terminates on **mac-mini**, not server:
 | jellyfin..cross-seed pod | server | 2000–2008 | mediaserver.nix |
 | qbittorrent | server | 8080 | mediaserver.nix |
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
+| vert (web UI) | server | 3012 | vert.nix |
+| vertd (video conversion API) | server | 24153 | vert.nix |
 | grafana | server | 3030 (not 3000 — nextcloud) | observability.nix |
 | prometheus | server | 9090 | observability.nix |
 | node / nut / podman exporters | server (+9100 mac-mini) | 9100 / 9101 / 9882 | observability.nix |

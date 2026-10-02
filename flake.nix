@@ -77,6 +77,7 @@
                     ./modules/home-assistant.nix
                     ./modules/immich.nix
                     ./modules/open-webui.nix
+                    ./modules/vert.nix
                 ];
             };
 

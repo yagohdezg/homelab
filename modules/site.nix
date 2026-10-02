@@ -31,7 +31,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} llm.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} llm.${siteDns} vert.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -210,6 +210,31 @@ in {
                             allow 10.100.0.0/24;
                             allow 192.0.2.0/24;
                             deny all;
+                        '';
+                    };
+                };
+            };
+            "vert" = {
+                serverName = "vert.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations = {
+                    "/api/" = {
+                        proxyPass = "http://${serverIp}:24153";
+                        proxyWebsockets = true;
+                        extraConfig = ''
+                            # Videos are uploaded whole, so do not buffer them
+                            # to disk on the edge host and do not cap the size.
+                            client_max_body_size 0;
+                            proxy_request_buffering off;
+                            proxy_read_timeout 3600s;
+                            proxy_send_timeout 3600s;
+                        '';
+                    };
+                    "/" = {
+                        proxyPass = "http://${serverIp}:3012";
+                        extraConfig = ''
+                            client_max_body_size 10M;
                         '';
                     };
                 };

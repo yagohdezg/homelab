@@ -177,10 +177,46 @@ in {
 
         checkOpts = [ "--with-cache" ];
 
+        timerConfig = null;
+    };
+
+    systemd.services."restic-verify-immich" = {
+        description = "Rotating payload verification of the immich restic repository";
+        environment = {
+            HOME = toString config.users.users.${cfg.user}.home;
+            RESTIC_REPOSITORY = config.services.restic.backups.${projectName}.repository;
+            RESTIC_PASSWORD_FILE = toString config.services.restic.backups.${projectName}.passwordFile;
+        };
+        serviceConfig = {
+            Type = "oneshot";
+            User = cfg.user;
+        };
+        script = ''
+            t=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d)
+            n=$(date +%-d)
+            exec ${pkgs.restic}/bin/restic check --with-cache \
+                --read-data-subset="$n/$t" --limit-download 10000 --retry-lock 30m
+        '';
+    };
+
+    systemd.services."restic-pipeline-immich" = {
+        description = "Nightly immich restic pipeline: backup, then payload verify";
+        serviceConfig = {
+            Type = "oneshot";
+        };
+        script = ''
+            rc=0
+            ${config.systemd.package}/bin/systemctl start restic-backups-immich.service || rc=$?
+            ${config.systemd.package}/bin/systemctl start restic-verify-immich.service || rc=$?
+            exit "$rc"
+        '';
+    };
+
+    systemd.timers."restic-pipeline-immich" = {
+        wantedBy = [ "timers.target" ];
         timerConfig = {
-            OnCalendar = "daily";
+            OnCalendar = "*-*-* 01:00:00";
             Persistent = true;
-            RandomizedDelaySec = "1h";
         };
     };
 }

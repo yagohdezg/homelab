@@ -11,6 +11,18 @@ in {
     sops.secrets."${projectName}/mysql_root_password" = {};
     sops.secrets."${projectName}/admin_password" = {};
 
+    # Restic repo password for the offsite backup (mirrors the immich job).
+    sops.secrets."${projectName}/restic_password" = {
+        owner = cfg.user;
+        mode = "0400";
+    };
+
+    # The consistent DB dump written by backupPrepareCommand is owner-only
+    # because it contains the whole database.
+    systemd.tmpfiles.rules = [
+        "d ${cfg.paths.data.hot}/nextcloud/dumps 0700 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+    ];
+
     # All secret environment values are rendered into one env file that podman
     # reads via EnvironmentFile=. Nothing secret is embedded in the unit.
     sops.templates."${projectName}.env" = {
@@ -136,13 +148,32 @@ in {
             # Matches User = "server"
             user = "server";
             repository = "rclone:gdrive-nextcloud:/nextcloud";
-            passwordFile = "/etc/nixos/secrets/restic-nextcloud";
+            passwordFile = config.sops.secrets."${projectName}/restic_password".path;
+            initialize = true;
 
             paths = [
                 "${cfg.paths.config}/nextcloud"
                 "${cfg.paths.data.hot}/nextcloud"
                 "${cfg.paths.data.cold}/nextcloud"
             ];
+
+            exclude = [
+                "${cfg.paths.data.hot}/nextcloud/db"
+            ];
+
+            backupPrepareCommand = ''
+                set -euo pipefail
+                export XDG_RUNTIME_DIR=/run/user/${toString cfg.userUid}
+                dumps=${cfg.paths.data.hot}/nextcloud/dumps
+                install -d -m 700 "$dumps"
+                MYSQL_PWD="$(sed -n 's/^MYSQL_PASSWORD=//p' ${config.sops.templates."${projectName}.env".path})"
+                ${config.virtualisation.podman.package}/bin/podman exec -e MYSQL_PWD="$MYSQL_PWD" ${projectName}-db \
+                    mariadb-dump --single-transaction --routines --triggers --databases ncdb --user nextcloud \
+                    > "$dumps/nextcloud-db.sql"
+            '';
+            backupCleanupCommand = ''
+                rm -f ${cfg.paths.data.hot}/nextcloud/dumps/nextcloud-db.sql
+            '';
 
             # Translates your specific backup flags
             extraBackupArgs = [
@@ -157,11 +188,49 @@ in {
                 "--keep-monthly ${toString cfg.backup.nextcloud.retention.monthly}"
             ];
 
-            # The native module requires a timerConfig to automate the run
-            timerConfig = {
-                OnCalendar = "daily"; # Adjust to your preferred schedule
-                Persistent = true;
-            };
+            checkOpts = [ "--with-cache" ];
+
+            timerConfig = null;
+        };
+    };
+
+    systemd.services."restic-verify-nextcloud" = {
+        description = "Rotating payload verification of the nextcloud restic repository";
+        environment = {
+            HOME = toString config.users.users.${cfg.user}.home;
+            RESTIC_REPOSITORY = config.services.restic.backups.${projectName}.repository;
+            RESTIC_PASSWORD_FILE = toString config.services.restic.backups.${projectName}.passwordFile;
+        };
+        serviceConfig = {
+            Type = "oneshot";
+            User = cfg.user;
+        };
+        script = ''
+            t=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d)
+            n=$(date +%-d)
+            exec ${pkgs.restic}/bin/restic check --with-cache \
+                --read-data-subset="$n/$t" --limit-download 10000 --retry-lock 30m
+        '';
+    };
+
+    systemd.services."restic-pipeline-nextcloud" = {
+        description = "Nightly nextcloud restic pipeline: backup, then payload verify";
+        serviceConfig = {
+            Type = "oneshot";
+        };
+        script = ''
+            rc=0
+            ${config.systemd.package}/bin/systemctl start restic-backups-nextcloud.service || rc=$?
+            ${config.systemd.package}/bin/systemctl start restic-verify-nextcloud.service || rc=$?
+            exit "$rc"
+        '';
+    };
+
+    systemd.timers."restic-pipeline-nextcloud" = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnCalendar = "daily";
+            Persistent = true;
         };
     };
 }

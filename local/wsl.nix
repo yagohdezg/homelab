@@ -85,7 +85,7 @@ in {
 
                 # Add your custom bash aliases and settings
                 export EDITOR=vim
-                export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+                export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
                 export SOPS_AGE_KEY="$(nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519" 2>/dev/null)"
 
                 alias la="ls -la"
