@@ -5,8 +5,8 @@
 > invariants that are easy to break.
 >
 > Branch context: work happens on `feature/public` (secrets variabilized,
-> public-release hardening). See `AUDIT.md` and `SECURITY_WORKPLAN.md` for the
-> current security backlog — this doc is descriptive, not a replacement.
+> public-release hardening). See `SECURITY.md` for the current security
+> backlog — this doc is descriptive, not a replacement.
 
 ---
 
@@ -36,11 +36,11 @@ Modules are composed per host. **A module is only active on a host if that
 host's list imports it** — grep `flake.nix` first when looking for a service.
 
 - **`server`**: `config.nix`, `homelab/server/{configuration,hardware-configuration,drives,ups}.nix`,
-  `modules/{storage,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,vert}.nix`.
-  (`modules/minecraft.nix` exists but its import is commented out.)
+  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,vert,users}.nix`.
+  (`modules/minecraft.nix` is parked: no host imports it.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
   `modules/{site,pihole}.nix`, plus `nixos-apple-silicon` support (`modules/llm.nix`
-  exists but its import is commented out).
+  is parked: no host imports it).
 - **`local`**: `config.nix`, `local/wsl.nix` (+ `local/nvidia.nix`), WSL/home-manager/vscode-server modules.
 
 Shared sops defaults live in the `sopsModule` `let`-binding in `flake.nix`
@@ -86,7 +86,9 @@ local/
 
 lib/podman-exporter.nix        # buildGoModule: prometheus-podman-exporter 1.19.0
 images/qbittorrent.Dockerfile  # qbittorrent-nox + VueTorrent, built by podman
-config/                        # app configs: prometheus.yml, frigate.yml, mosquitto.conf, cross-seed.js
+config/                        # app configs: prometheus.yml, frigate.yml, mosquitto.conf,
+                               # cross-seed.js, qbit-manage.yml, configarr*.yml,
+                               # grafana/ (provisioning + dashboards)
 scripts/                       # dns_update.py, mullvad-conf.sh (sops-templated)
 ```
 
@@ -99,9 +101,9 @@ Modules read from here rather than hardcoding; when adding a tunable, add it
 here and reference `config.homelab...`.
 
 Key values: `user=server`, `userUid=1000`, `aiUser=ai`, `aiUid=1001`, `timezone`, `dns=example.com`,
-`acmeEmail`, `hosts.{server,mac-mini,camera}.ip`, `wireguard.*`,
-`paths.data.{cold,hot}`, `paths.{logs,cache,config,containers}`,
-`services.{prometheus,mullvad,llm,observability,dnsUpdate}`.
+`acmeEmail`, `hosts.{mac-mini,camera}.ip`, `wireguard.{subnet,macMiniIp,macMiniAddress,serverAddress,peers}`,
+`paths.data.{cold,hot}`, `paths.{logs,cache,config}`,
+`services.{prometheus,nginx,mullvad,pihole,llm,minecraft,openWebui,observability,dnsUpdate}`.
 
 **Secrets never go here.** Secrets go in `secrets.yaml` and reach modules via
 `sops.secrets` / `sops.templates` (section 6).
@@ -126,8 +128,9 @@ Key values: `user=server`, `userUid=1000`, `aiUser=ai`, `aiUid=1001`, `timezone`
     (`config.homelab.stacks`), because two users cannot share a `graphroot` and
     auto-assignment would hand every user the same range.
 - `modules/storage.nix` creates the podman roots and pins each user's overlay
-  `graphroot` to `${paths.containers}/<user>` (`/var/lib/podman-images/<user>`)
-  via `~/.config/containers/storage.conf`, keeping images off the root FS.
+  `graphroot` to `<home>/containers` via `~/.config/containers/storage.conf`.
+  The store lives inside the user's home (podman's default rootless layout), so
+  there is no shared store root and no extra directory per user to place.
 - **Pods**: the media stack (`mediaserver.nix`) shares a pod with
   `UserNS=keep-id`, so the container user maps to the stack user (`svc-media`)
   and bind mounts match.
@@ -153,11 +156,11 @@ source of truth.
 | vert | `svc-vert` | 1106 | 978 | 900000-965535 | 9889 |
 
 - Every user has `linger` (their systemd user manager runs at boot), their own podman storage
-  (`/var/lib/podman-images/<user>`) and their own subid range; quadlet-nix puts
+  (`<home>/containers`) and their own subid range; quadlet-nix puts
   `ConditionUser=<uid>` on each unit, so a unit only runs in its owner's manager.
 - `server` has `extraGroups = [ "wheel" ]` only, no `NOPASSWD`, and
-  `nix.settings.trusted-users = [ "root" ]`. Deploys set `NIX_SSHOPTS='-t'` so the remote sudo can
-  prompt for a password.
+  `nix.settings.trusted-users = [ "root" ]`. Deploys pass
+  `--elevate=sudo --ask-elevate-password` so the remote sudo can prompt for a password.
 - Inspecting another domain needs root: `sudo systemctl --user -M svc-media@ status jellyfin.service`
   (or `sudo -u svc-media XDG_RUNTIME_DIR=/run/user/1100 systemctl --user ...`). The journal is
   readable without root: `journalctl _SYSTEMD_USER_UNIT=jellyfin.service`.
@@ -190,7 +193,8 @@ source of truth.
 ## 6. Secrets (sops-nix)
 
 - `secrets.yaml` is sops/age-encrypted; `.sops.yaml` lists recipients (local,
-  server, rpi, mac-mini). Committing `secrets.yaml`/`.sops.yaml` is intended.
+  server, mac-mini, plus a dead `rpi` entry that still needs removing — see
+  `SECURITY.md` §6). Committing `secrets.yaml`/`.sops.yaml` is intended.
 - Decryption uses each host's `/etc/ssh/ssh_host_ed25519_key` (set in
   `flake.nix` `sopsModule`).
 - Two patterns:
@@ -200,13 +204,15 @@ source of truth.
      `config.sops.templates."x".path`, typically mode `0400`/`0600` owner `server`.
 - Prefer templates + `EnvironmentFile`/volume mounts over `environment.etc`
   `.source = <plaintext file>`: the latter copies plaintext into the
-  world-readable `/nix/store` (see `AUDIT.md` #2).
+  world-readable `/nix/store` (see `SECURITY.md` §6).
 - `neededForUsers = true` is required on secrets used as `hashedPasswordFile`.
 
-**Sensitive tracked files to be careful with** (currently committed, pending
-sops migration per `AUDIT.md`): `config/frigate.yml`, `config/cross-seed.js`,
-`config/mosquitto.conf`, `scripts/mullvad-conf.sh`. Treat any credentials in
-these as compromised; do not surface them, and do not expand their use.
+**Templated tracked files.** `config/frigate.yml`, `config/cross-seed.js`,
+`config/mosquitto.conf`, `config/qbit-manage.yml` and `scripts/*.sh|py` hold
+`@placeholder@` tokens only; the values come from `secrets.yaml` through
+`sops.templates`. Add a new value by adding the key to `secrets.yaml` and a
+token/placeholder pair to the module, never by pasting a value into the
+tracked file.
 
 ---
 
@@ -226,9 +232,10 @@ Ingress terminates on **mac-mini**, not server:
   mac-mini via `systemd.services.dns-update` and rewrites records when a site
   becomes unreachable.
 - **WireGuard hub is mac-mini**: `wg0` on `10.100.0.1/24`, port 51820, clients
-  `.2`–`.4`, with NAT masquerade on `end0`. `server` joins as `wg-hub` on
-  `10.100.0.5/32`. Service ingress (nginx upstreams, admin UIs) runs over this
-  tunnel; clients reach services directly at `10.100.0.5:<port>`.
+  `.2`–`.6` (listed in `config.homelab.wireguard.peers`), with NAT masquerade on
+  `end0`. `server` joins as `wg-hub` on `10.100.0.5/32`. Service ingress (nginx
+  upstreams, admin UIs) runs over this tunnel; clients reach services directly at
+  `10.100.0.5:<port>`.
 - **Pi-hole** (`pihole.nix`, mac-mini) is the resolver for the WireGuard subnet:
   it answers on `10.100.0.1:53` (wg0) and `127.0.0.1:53` (used by the `pihole`
   CLI) only. Peers point their resolver at `10.100.0.1`; LAN/WAN hosts cannot
@@ -305,8 +312,9 @@ job (rclone remote `gdrive-nextcloud`, daily persistent timer).
 Prometheus on server scrapes: itself, server node_exporter (9100), NUT via
 `/ups_metrics` (9101), podman exporter (9882), and mac-mini node_exporter
 (9100). Config is rendered from `config/prometheus.yml` via `pkgs.replaceVars`
-(substitutes `@macMiniHost@`). Grafana (3030) reads Prometheus and gets its
-admin password from a sops-rendered env file. Retention is
+(substitutes `@macMiniHost@` and the scrape/evaluation intervals from
+`config.homelab.services.prometheus`). Grafana (3030) reads Prometheus and gets
+its admin password from a sops-rendered env file. Retention is
 `homelab.services.observability.retention = 365d`.
 
 ---
@@ -316,12 +324,15 @@ admin password from a sops-rendered env file. Retention is
 From the WSL `local` host (aliases in `local/wsl.nix`):
 
 ```bash
-switch_server   # nixos-rebuild switch --flake .#server --target-host server@192.0.2.2 --sudo
-switch_mac      # --flake .#mac-mini --target-host server@10.100.0.1 (WireGuard) --sudo
+switch server     # nixos-rebuild switch --flake ~/git/homelab#server
+                  # --build-host/--target-host server over the WireGuard tunnel,
+                  # --elevate=sudo --ask-elevate-password
+switch mac-mini   # same, targeting server@10.100.0.1 (the hub), with --sudo
+switch local      # local activation on the WSL host
 ```
 
-`README.md` also documents remote-build variants and two recurring mac-mini
-issues: `nix flake update` can pin a too-new `nixos-apple-silicon` commit whose
+`README.md` documents the deploy and read-only check commands, plus two
+recurring mac-mini issues: `nix flake update` can pin a too-new `nixos-apple-silicon` commit whose
 Asahi packages aren't in cachix yet (slow local kernel build), and bootctl
 fails on the read-only EFI var store unless
 `boot.loader.systemd-boot.graceful = true` (already set).

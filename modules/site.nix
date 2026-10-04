@@ -3,20 +3,24 @@
 let
     siteDns = config.homelab.dns;
     serverIp = config.homelab.wireguard.serverAddress;
+    nginxCaps = config.homelab.services.nginx;
 in {
-    # DNS Update Service
-    environment.etc."scripts/dns_update.py" = {
-        source = ../scripts/dns_update.py;
-    };
-
     sops.secrets."site/cloudfare_api_key" = {};
     sops.templates."dns_update.py" = {
         content = builtins.replaceStrings
             [
                 "@cloudfareApiKey@"
+                "@dnsTtl@"
+                "@dnsInterval@"
+                "@dnsRetries@"
+                "@dnsFailSleep@"
             ]
             [
                 config.sops.placeholder."site/cloudfare_api_key"
+                (toString config.homelab.services.dnsUpdate.ttl)
+                (toString config.homelab.services.dnsUpdate.interval)
+                (toString config.homelab.services.dnsUpdate.retries)
+                (toString config.homelab.services.dnsUpdate.failSleep)
             ]
             (builtins.readFile ../scripts/dns_update.py);
         mode = "0700";
@@ -36,7 +40,6 @@ in {
         wantedBy = [ "multi-user.target" ];
     };
 
-    # Nginx Configuration
     networking.firewall.allowedTCPPorts = [ 80 443 ];
     networking.firewall.allowedUDPPorts = [ 51820 ];  # WireGuard
 
@@ -62,21 +65,14 @@ in {
 
             proxy_headers_hash_max_size 1024;
             proxy_headers_hash_bucket_size 128;
+
+            # The public /api/ endpoint is scanned continuously (/.env,
+            # /proc/self/environ, ...). The real UI opens one socket.io
+            # connection plus a few calls, so cap requests per IP.
+            limit_req_zone $binary_remote_addr zone=vert_api:10m rate=5r/s;
+            limit_req_status 429;
         '';
 
-        # Minecraft Proxy Pass
-        # streamConfig = ''
-        #     server {
-        #         listen 0.0.0.0:25565;
-        #         listen [::]:25565;
-        #         proxy_pass ${serverIp}:25565;
-        #     }
-        #     server {
-        #         listen 0.0.0.0:25566;
-        #         listen [::]:25566;
-        #         proxy_pass ${serverIp}:25566;
-        #     }
-        # '';
 
         virtualHosts = {
             "${siteDns}" = {
@@ -106,7 +102,7 @@ in {
                 locations."/" = {
                     proxyPass = "http://${serverIp}:3000";
                     extraConfig = ''
-                        client_max_body_size 100G;
+                        client_max_body_size ${nginxCaps.clientMaxBodySize};
                     '';
                 };
             };
@@ -127,7 +123,7 @@ in {
                     proxyPass = "http://${serverIp}:2283";
                     proxyWebsockets = true;
                     extraConfig = ''
-                        client_max_body_size 50000M;
+                        client_max_body_size ${nginxCaps.clientMaxBodySize};
                         proxy_request_buffering off;
                         proxy_read_timeout 600s;
                         proxy_send_timeout 600s;
@@ -143,7 +139,7 @@ in {
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;
-                        client_max_body_size 100G;
+                        client_max_body_size ${nginxCaps.clientMaxBodySize};
                         proxy_connect_timeout 3600s;
                         proxy_read_timeout 3600s;
                         proxy_send_timeout 3600s;
@@ -160,7 +156,7 @@ in {
                     proxyWebsockets = true;
                     extraConfig = ''
                         proxy_set_header X-Forwarded-Host $http_host;
-                        client_max_body_size 100M;
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
                     '';
                 };
             };
@@ -172,7 +168,7 @@ in {
                     proxyPass = "http://${serverIp}:3010";
                     proxyWebsockets = true;
                     extraConfig = ''
-                        client_max_body_size 100M;
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
                         proxy_read_timeout 3600s;
                         proxy_send_timeout 3600s;
                     '';
@@ -190,7 +186,7 @@ in {
                         proxyPass = "http://${serverIp}:3011";
                         proxyWebsockets = true;
                         extraConfig = ''
-                            client_max_body_size 100M;
+                            client_max_body_size ${nginxCaps.formClientMaxBodySize};
                             proxy_read_timeout 3600s;
                             proxy_send_timeout 3600s;
                         '';
@@ -226,6 +222,7 @@ in {
                             # Videos are uploaded whole, so do not buffer them
                             # to disk on the edge host and do not cap the size.
                             client_max_body_size 0;
+                            limit_req zone=vert_api burst=20 nodelay;
                             proxy_request_buffering off;
                             proxy_read_timeout 3600s;
                             proxy_send_timeout 3600s;
@@ -234,6 +231,7 @@ in {
                     "/" = {
                         proxyPass = "http://${serverIp}:3012";
                         extraConfig = ''
+                            # Static UI bundle, no uploads: keep the default tiny.
                             client_max_body_size 10M;
                         '';
                     };

@@ -11,4 +11,4 @@ datasources:
     isDefault: true
     editable: false
     jsonData:
-      timeInterval: 30s
+      timeInterval: @scrapeInterval@

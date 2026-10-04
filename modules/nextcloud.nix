@@ -158,10 +158,8 @@ in {
         };
     };
 
-    # Nextcloud backup
     services.restic.backups = {
         nextcloud = {
-            # Matches User = the stack user
             user = stack.user;
             repository = "rclone:gdrive-nextcloud:/nextcloud";
             passwordFile = config.sops.secrets."${projectName}/restic_password".path;
@@ -192,7 +190,6 @@ in {
                 rm -f ${dumpsDir}/nextcloud-db.sql
             '';
 
-            # Translates your specific backup flags
             extraBackupArgs = [
                 "--read-concurrency" "8"
                 "-vv"

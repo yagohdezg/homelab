@@ -1,14 +1,35 @@
-Commands:
+# Homelab
+
+A NixOS flake for three hosts: `server`, `mac-mini`, and `local` (WSL).
+`docs/architecture.md` describes the wiring; `SECURITY.md` holds the hardening
+backlog.
+
+## Deploy
+
+The `switch` shell function in `local/wsl.nix` builds and activates a host:
 
 ```bash
+switch server     # nixos-rebuild switch --flake ~/git/homelab#server
+switch mac-mini   # --build-host/--target-host over the WireGuard tunnel
+switch local
+```
+
+Read-only checks, no activation:
+
+```bash
+nix flake check
+nixos-rebuild build --flake .#server
+nixos-rebuild dry-build --flake .#server
+```
+
+## Other commands
+
+```bash
+# Hash a password for users.users.<name>.hashedPasswordFile (WSL login)
 openssl passwd -6
 
-# hardware config
-ssh rpi@192.0.2.3 "nixos-generate-config --show-hardware-config" > homelab/rpi/hardware-configuration.nix
-
-#update
-sudo nixos-rebuild -I nixos-config=./homelab/server/configuration.nix --build-host server@192.0.2.2 --target-host server@192.0.2.2 --use-remote-sudo switch
-sudo nixos-rebuild -I nixos-config=./homelab/rpi/configuration.nix --build-host rpi@192.0.2.1 --target-host rpi@192.0.2.1 --use-remote-sudo switch
+# Refresh a host's hardware configuration
+ssh server "nixos-generate-config --show-hardware-config" > homelab/server/hardware-configuration.nix
 ```
 
 ## Updating

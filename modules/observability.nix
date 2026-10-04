@@ -5,6 +5,11 @@ let
     stack = cfg.stacks.obs;
     projectName = "observability";
     podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
+    # Rendered rather than mounted raw so Grafana's scrape interval cannot drift
+    # from Prometheus's; a mismatch skews rate()/$__rate_interval in panels.
+    grafanaDatasource = pkgs.replaceVars ../config/grafana/provisioning/datasources/prometheus.yaml {
+        scrapeInterval = cfg.services.prometheus.scrapeInterval;
+    };
 in {
     # 3030 = Grafana (3000 collides with nextcloud), reachable only over the
     # wg-hub tunnel. Prometheus + all exporters are scraped over loopback and
@@ -72,6 +77,9 @@ in {
     environment.etc."config/prometheus.yml" = {
         source = pkgs.replaceVars ../config/prometheus.yml {
             macMiniHost = cfg.wireguard.macMiniAddress;
+            scrapeInterval = cfg.services.prometheus.scrapeInterval;
+            scrapeTimeout = cfg.services.prometheus.scrapeTimeout;
+            evaluationInterval = cfg.services.prometheus.evaluationInterval;
         };
         mode = "644";
         user = "server";
@@ -120,8 +128,12 @@ in {
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [
                     "${cfg.paths.data.hot}/grafana:/var/lib/grafana:U"
-                    # Datasource + dashboard + alert rules from config/grafana/.
-                    "${../config/grafana/provisioning}:/etc/grafana/provisioning:ro"
+                    # Provisioning tree from config/grafana/, mounted per entry
+                    # (the datasource is a rendered file, so the directories are
+                    # mounted separately instead of the shared parent).
+                    "${grafanaDatasource}:/etc/grafana/provisioning/datasources/prometheus.yaml:ro"
+                    "${../config/grafana/provisioning/dashboards}:/etc/grafana/provisioning/dashboards:ro"
+                    "${../config/grafana/provisioning/alerting}:/etc/grafana/provisioning/alerting:ro"
                     "${../config/grafana/dashboards}:/etc/grafana/dashboards:ro"
                 ];
             };

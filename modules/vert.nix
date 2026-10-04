@@ -48,7 +48,13 @@ in {
                 "PUB_DISABLE_FAILURE_BLOCKS=false"
             ];
         };
-        serviceConfig.TimeoutStartSec = 1800;
+        serviceConfig = {
+            TimeoutStartSec = 1800;
+            # Upstream clone + bun install need DNS; retry instead of staying
+            # failed if the build fires before the network is up.
+            Restart = "on-failure";
+            RestartSec = 30;
+        };
     };
 
     systemd.user.services."${projectName}-frontend-build".path = [ pkgs.git ];
@@ -64,6 +70,9 @@ in {
             unitConfig = {
                 Requires = [ "${projectName}-frontend-build.service" ];
                 After = [ "${projectName}-frontend-build.service" ];
+                # The image only exists once the build finishes; keep retrying
+                # instead of hitting systemd's start limit and staying dead.
+                StartLimitIntervalSec = 0;
             };
             serviceConfig.Restart = "always";
         };

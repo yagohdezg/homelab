@@ -1,12 +1,15 @@
 mqtt:
     enabled: True
 
+# Rendered by modules/home-assistant.nix: @cameraAuthority@ expands to
+# "admin:<rtsp password>@<config.homelab.hosts.camera.ip>". The whole
+# userinfo@host part is one token so the separator can never be eaten.
 go2rtc:
     streams:
         ezviz_cam:
-            - rtsp://REDACTED@rtspPassword@@192.0.2.4:554/h264_stream
+            - rtsp://@cameraAuthority@:554/h264_stream
         ezviz_cam_sub:
-            - rtsp://REDACTED@rtspPassword@@192.0.2.4:554/Streaming/channels/102
+            - rtsp://@cameraAuthority@:554/Streaming/channels/102
 cameras:
     ezviz_cam:
         ffmpeg:

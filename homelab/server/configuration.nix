@@ -3,7 +3,6 @@
 {
     system.stateVersion = "24.11";
 
-    # Use the systemd-boot EFI boot loader.
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
 
@@ -13,7 +12,6 @@
     networking.firewall.trustedInterfaces = [ "podman0" ];
     networking.firewall.allowedTCPPorts = [ 22 ];
 
-    # Services
     programs.nix-ld.enable = true;
     networking.firewall.enable = true;
     virtualisation.containers.enable = true;
@@ -24,7 +22,6 @@
     };
     systemd.user.sockets.podman.enable = true;
 
-    # Networking & Security
     services.openssh = {
         enable = true;
         settings = {
@@ -75,7 +72,8 @@
         openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
-    # No passwordless sudo: deploys use NIX_SSHOPTS='-t' so sudo can prompt.
+    # No passwordless sudo: deploys pass --elevate=sudo --ask-elevate-password so
+    # the remote sudo can prompt.
 
     boot.blacklistedKernelModules = [ "xe" ];
     boot.kernelModules = [ "i915" ];
@@ -91,6 +89,6 @@
             vpl-gpu-rt
         ];
     };
-    environment.sessionVariables = { LIBVA_DRIVER_NAME = "iHD"; }; # Force intel-media-driver
+    environment.sessionVariables = { LIBVA_DRIVER_NAME = "iHD"; };
 
 }

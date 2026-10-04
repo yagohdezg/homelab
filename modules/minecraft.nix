@@ -15,8 +15,8 @@
                 TYPE = "NEOFORGE";
                 VERSION = "1.21.1";
                 NEOFORGE_VERSION = "21.1.227";
-                INIT_MEMORY = "12G";
-                MAX_MEMORY = "12G";
+                INIT_MEMORY = config.homelab.services.minecraft.initMemory;
+                MAX_MEMORY = config.homelab.services.minecraft.maxMemory;
             };
             PublishPort = [ "25565:25565" ];
             Volume = [ "${config.homelab.paths.data.hot}/minecraft:/data:U" ];

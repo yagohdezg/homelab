@@ -1,6 +1,4 @@
-# config.nix — public-safe configuration values
-# Import this module in each host's module list in flake.nix.
-# Access values via config.homelab.<key> in any module.
+# Public-safe values only: secrets go in secrets.yaml (see SECURITY.md §6).
 { lib, ... }:
 
 {
@@ -43,35 +41,42 @@
             ];
         };
 
-        # Hosts
         hosts = {
             mac-mini = {
+                # Live dependency, keep pinned with a DHCP reservation: the
+                # server resolves its WireGuard hub endpoint from this value via
+                # networking.hosts (see modules/wireguard.nix).
                 ip = "192.0.2.1";
                 hostName = "mac-mini";
             };
-            server = {
-                ip = "192.0.2.2";
-                hostName = "server";
-            };
+            # No `server` entry: nothing targets the server's LAN address, every
+            # cross-host hop goes over WireGuard or the public hostname.
             camera = {
                 ip = "192.0.2.4";
             };
         };
 
-        # WireGuard
         wireguard = {
             subnet = "10.100.0.0/24";
             macMiniIp = "10.100.0.1/24";
             macMiniAddress = "10.100.0.1";
             serverAddress = "10.100.0.5";
+            # Clients the hub accepts. `address` is the tunnel address and
+            # becomes the peer's /32 allowed IP; the hub itself is 10.100.0.1.
+            # Public keys are not secret, they only identify a peer.
+            peers = [
+                { address = "10.100.0.2"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
+                { address = "10.100.0.3"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
+                { address = "10.100.0.4"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
+                { address = "10.100.0.5"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
+                { address = "10.100.0.6"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
+            ];
         };
 
-        # SSH
         ssh = {
             listenAddress = "0.0.0.0";
         };
 
-        # Paths
         paths = {
             data = {
                 cold = "/storage";
@@ -80,10 +85,8 @@
             logs = "/var/log/podman";
             cache = "/var/cache/podman";
             config = "/var/lib/podman/config";
-            containers = "/var/lib/podman-images";
         };
 
-        # Offsite backups
         backup = {
             immich = {
                 retention = {
@@ -101,11 +104,18 @@
             };
         };
 
-        # Services
         services = {
             prometheus = {
                 scrapeInterval = "30s";
+                scrapeTimeout = "15s";
                 evaluationInterval = "15s";
+            };
+            nginx = {
+                # Body cap for proxied uploads that can legitimately be huge
+                # (nextcloud attachments, onlyoffice documents, immich originals).
+                clientMaxBodySize = "100G";
+                # Body cap for form-based apps, where a big body is abuse.
+                formClientMaxBodySize = "100M";
             };
             mullvad = {
                 dns = [ "1.1.1.1" "1.0.0.1" ];
@@ -120,6 +130,10 @@
                 batchSize = 512;
                 threads = 4;
                 nGpuLayers = 99;
+            };
+            minecraft = {
+                initMemory = "12G";
+                maxMemory = "12G";
             };
             openWebui = {
                 adminEmail = "admin@example.com";

@@ -1,3 +1,5 @@
+# This file is a sops template (see modules/site.nix): @cloudfareApiKey@ and the
+# @dns*@ values come from config.homelab.services.dnsUpdate.
 import sys
 import json
 import time
@@ -66,7 +68,7 @@ class DNSUpdater:
                 "type": "A",
                 "name": name,
                 "content": ip,
-                "ttl": 120,
+                "ttl": @dnsTtl@,
                 "proxied": False
             })
         )
@@ -101,7 +103,7 @@ class DNSUpdater:
                     "type": "A",
                     "name": name,
                     "content": ip,
-                    "ttl": 120,
+                    "ttl": @dnsTtl@,
                     "proxied": False
                 })
             )
@@ -128,16 +130,18 @@ class DNSUpdater:
         while True:
             for site in self.sites:
                 if not self.is_site_up(site):
-                    if self.fails > 5:
-                        time.sleep(60 * 5)
+                    if self.fails > @dnsRetries@:
+                        time.sleep(@dnsFailSleep@)
                         self.fails = 0
 
+                    # The backoff above is dead unless failures are counted.
+                    self.fails += 1
                     self.update_dns(site)
                 else:
                     self.fails = 0
 
                 time.sleep(1)
-            time.sleep(180)
+            time.sleep(@dnsInterval@)
 
 
 parser = argparse.ArgumentParser(description="DNS Updater Script")

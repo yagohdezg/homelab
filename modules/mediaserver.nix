@@ -132,6 +132,10 @@ in {
         uid = stack.uid;
         podConfig = {
             PodName = projectName;
+            # Host resolv.conf points at systemd-resolved's 127.0.0.53, which is
+            # not reachable from inside the container netns. Use Mullvad's
+            # in-tunnel resolver (same as immich and the AI stack).
+            DNS = [ "10.64.0.1" ];
             # Pin uid/gid 1000 to the domain user, or the images' user 1000
             # lands on a subuid and owns nothing.
             UserNS = "keep-id:uid=1000,gid=1000";
@@ -156,6 +160,13 @@ in {
             File = "${../images/qbittorrent.Dockerfile}";
             SetWorkingDirectory = "${../images}";
         };
+        # The build needs DNS and a registry. At boot it can fire before the link
+        # is up (2026-10-04: "lookup registry-1.docker.io: no such host"), and a
+        # oneshot build would stay failed forever, taking the container with it.
+        serviceConfig = {
+            Restart = "on-failure";
+            RestartSec = 30;
+        };
     };
 
     virtualisation.quadlet.containers = {
@@ -172,6 +183,12 @@ in {
                     "${cfg.paths.config}/qbittorrent:/config"
                     "${media}/downloads:/downloads"
                 ];
+            };
+            unitConfig = {
+                # The image comes from the local build above; until it exists the
+                # container fails immediately. Retry forever instead of hitting
+                # systemd's start limit and staying dead (broke on 2026-10-04).
+                StartLimitIntervalSec = 0;
             };
             serviceConfig = {
                 Restart = "always";

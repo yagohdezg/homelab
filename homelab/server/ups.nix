@@ -12,7 +12,6 @@
         enable = true;
         mode = "standalone";
 
-        # 1. Hardware Configuration
         ups.ups = {
             driver = "usbhid-ups";
             port = "auto"; 
@@ -23,14 +22,12 @@
             ];
         };
 
-        # 2. Server User
         # 'upsd' needs a user defined so the monitor can connect to it.
         users.upsmon = {
             passwordFile = config.sops.secrets."upsmon/password".path;
             upsmon = "primary";
         };
 
-        # 3. Monitor Client
         # This watches the server and triggers shutdown.
         upsmon.monitor.ups = {
             user = "upsmon";

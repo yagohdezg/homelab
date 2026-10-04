@@ -52,9 +52,8 @@ Get explicit user approval before any action that builds-and-activates or otherw
 changes a host's running configuration, including:
 
 - The `switch <server|mac-mini|local>` shell function in `local/wsl.nix`, the
-  `switch_server` / `switch_mac` forms described in `docs/architecture.md`, and the
-  raw `nixos-rebuild ... --build-host ... --target-host ... --use-remote-sudo switch`
-  commands in `README.md`.
+  equivalent commands in `docs/architecture.md` and `README.md`, and any raw
+  `nixos-rebuild switch --flake ... --build-host ... --target-host ...` form.
 - Any `nixos-rebuild` activation verb: `switch`, `boot`, `test`, `dry-activate`,
   with or without `--flake`, `--target-host`, `--build-host`, or `--sudo`.
 - Equivalent indirect routes: running `nixos-rebuild` over SSH on a host, hand-rolling

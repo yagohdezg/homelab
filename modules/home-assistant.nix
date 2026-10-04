@@ -4,6 +4,11 @@ let
     cfg = config.homelab;
     stack = cfg.stacks.home;
     projectName = "home-assistant";
+    # RTSP userinfo@host for frigate. The password stays a sops placeholder
+    # (resolved at activation), the host comes from config.nix. Kept as one
+    # value so the @ separator cannot be eaten by replaceStrings.
+    cameraAuthority =
+        "admin:${config.sops.placeholder."${projectName}/rtsp_password"}@${cfg.hosts.camera.ip}";
 in {
     networking.firewall.allowedTCPPorts = [ 5005 ];
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 5001 5002 5003 5004 ];
@@ -12,8 +17,8 @@ in {
     sops.secrets."${projectName}/rtsp_password" = {};
     sops.templates."frigate.yml" = {
         content = builtins.replaceStrings
-            [ "@rtspPassword@" ]
-            [ config.sops.placeholder."${projectName}/rtsp_password" ]
+            [ "@cameraAuthority@" ]
+            [ cameraAuthority ]
             (builtins.readFile ../config/frigate.yml);
         mode = "0400";
         owner = stack.user;

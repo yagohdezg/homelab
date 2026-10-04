@@ -1,7 +1,4 @@
 "use strict";
-// If you find yourself always using the same command-line flag, you can set it
-// here as a default. For a complete guide on configuration, please visit:
-// https://www.cross-seed.org
 const mediaHost = "@mediaHost@";
 const torznabIndexers = "@torznabIndexers@".split(",");
 // qBittorrent credentials are injected as env vars (from sops) and must be
@@ -370,4 +367,3 @@ module.exports = {
      */
     blockList: [],
 };
-//# sourceMappingURL=config.template.cjs.map

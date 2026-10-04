@@ -29,7 +29,6 @@ in {
         memoryPercent = 50;
     };
 
-    # Networking
     networking.hostName = cfg.hosts.mac-mini.hostName;
     console.keyMap = "es";
     time.timeZone = cfg.timezone;
@@ -45,35 +44,17 @@ in {
         iptables -t nat -A POSTROUTING -s ${cfg.wireguard.subnet} -o end0 -j MASQUERADE
     '';
 
-    # WireGuard — same peers as RPi, Mac Mini takes over 10.100.0.1
+    # WireGuard hub at 10.100.0.1; peers come from config.homelab.wireguard.peers.
     sops.secrets."wireguard/mac_private_key" = {};
 
     networking.wireguard.interfaces.wg0 = {
         privateKeyFile = config.sops.secrets."wireguard/mac_private_key".path;
         ips = [ "${cfg.wireguard.macMiniIp}" ];
         listenPort = 51820;
-        peers = [
-            {
-                publicKey = "REDACTED_WG_PUBLIC_KEY";
-                allowedIPs = [ "10.100.0.2/32" ];
-            }
-            {
-                publicKey = "REDACTED_WG_PUBLIC_KEY";
-                allowedIPs = [ "10.100.0.3/32" ];
-            }
-            {
-                publicKey = "REDACTED_WG_PUBLIC_KEY";
-                allowedIPs = [ "10.100.0.4/32" ];
-            }
-            {
-                publicKey = "REDACTED_WG_PUBLIC_KEY";
-                allowedIPs = [ "10.100.0.5/32" ];
-            }
-            {
-                publicKey = "REDACTED_WG_PUBLIC_KEY";
-                allowedIPs = [ "10.100.0.6/32" ];
-            }
-        ];
+        peers = map (peer: {
+            publicKey = peer.publicKey;
+            allowedIPs = [ "${peer.address}/32" ];
+        }) cfg.wireguard.peers;
     };
 
     services.fail2ban = {
@@ -123,7 +104,6 @@ in {
         users = [ "server" ];
         commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
     }];
-    # users.users.root.openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
 
     nix = {
         gc = {
@@ -153,7 +133,6 @@ in {
         uv python3
     ];
 
-    # Observability — node_exporter scraped by server's Prometheus
     services.prometheus.exporters.node = {
         enable = true;
         port = 9100;
