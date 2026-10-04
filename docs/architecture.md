@@ -39,7 +39,8 @@ host's list imports it** — grep `flake.nix` first when looking for a service.
   `modules/{storage,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,vert}.nix`.
   (`modules/minecraft.nix` exists but its import is commented out.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
-  `modules/{site,llm}.nix`, plus `nixos-apple-silicon` support.
+  `modules/{site,pihole}.nix`, plus `nixos-apple-silicon` support (`modules/llm.nix`
+  exists but its import is commented out).
 - **`local`**: `config.nix`, `local/wsl.nix` (+ `local/nvidia.nix`), WSL/home-manager/vscode-server modules.
 
 Shared sops defaults live in the `sopsModule` `let`-binding in `flake.nix`
@@ -59,6 +60,7 @@ modules/                       # reusable NixOS modules (see host import lists)
   site.nix                     # nginx vhosts + ACME + Cloudflare DNS-update service (mac-mini)
   storage.nix                  # podman dirs / storage.conf graphroot (rootless store)
   mullvad.nix                  # Mullvad VPN daemon + auto-login
+  pihole.nix                   # Pi-hole FTL DNS + dashboard for the WireGuard subnet (mac-mini)
   nextcloud.nix                # nextcloud + mariadb + redis + onlyoffice + restic backup
   finance.nix                  # "Sure" Rails app + postgres + redis + sidekiq
   mediaserver.nix              # *arr stack pod, jellyfin, qbittorrent (VPN-bound)
@@ -113,20 +115,70 @@ Key values: `user=server`, `userUid=1000`, `aiUser=ai`, `aiUid=1001`, `timezone`
 - All app containers are **rootless user units**, generated into a user scope
   (not system scope). **This is required** — a plain rootless container without
   a resolvable user scope cannot reference e.g. `nextcloud.network`.
-  - Most services run as `uid = cfg.userUid` (`server`, uid 1000).
-  - The **AI stack** (`open-webui`, `litellm`, `litellm-db`, `searxng`,
-    `open-terminal`) runs as `uid = cfg.aiUid` (`ai`, uid 1001). Rootless podman
-    maps container root to the host user running podman, so this confines a
-    container escape to `ai` instead of the admin `server`.
-- `modules/storage.nix` creates the podman roots as user-owned dirs and pins
-  the overlay `graphroot` to `paths.containers` (`/var/lib/podman-images`) via
-  `~/.config/containers/storage.conf`, keeping images off the root FS.
+  - Every container runs as the **service user of its trust domain**, from
+    `config.homelab.stacks` (`modules/users.nix`): `svc-media` 1100, `svc-cloud`
+    1101, `svc-photos` 1102, `svc-finance` 1103, `svc-obs` 1104, `svc-home`
+    1105, `svc-vert` 1106, and `ai` 1001. Rootless podman maps container root to
+    the host user running podman, so a container escape lands in that domain
+    only, and each domain owns its data directories (`0750`). `server` (uid
+    1000) is an interactive admin and runs no containers.
+  - Each domain has its own podman storage and a non-overlapping subid range
+    (`config.homelab.stacks`), because two users cannot share a `graphroot` and
+    auto-assignment would hand every user the same range.
+- `modules/storage.nix` creates the podman roots and pins each user's overlay
+  `graphroot` to `${paths.containers}/<user>` (`/var/lib/podman-images/<user>`)
+  via `~/.config/containers/storage.conf`, keeping images off the root FS.
 - **Pods**: the media stack (`mediaserver.nix`) shares a pod with
-  `UserNS=keep-id`, so container uid 1000 == host `server` and bind mounts match.
+  `UserNS=keep-id`, so the container user maps to the stack user (`svc-media`)
+  and bind mounts match.
   qbittorrent is deliberately *outside* the pod on host network, sharing the
   host's Mullvad routing. Leak protection comes from **Mullvad lockdown-mode**
   (enabled in `scripts/mullvad-conf.sh`), which blocks all non-tunnel traffic
   while disconnected.
+### Service users (one per trust domain)
+
+Since 2026-10-02 each trust domain runs its own unprivileged system user, and `server` is an
+admin that runs no containers. `config.homelab.stacks` + `modules/users.nix` are the single
+source of truth.
+
+| domain | user | uid | gid | subid range | podman exporter |
+|---|---|---|---|---|---|
+| AI | `ai` | 1001 | 986 | 200000-265535 | 9882 |
+| media | `svc-media` | 1100 | 981 | 300000-365535 | 9883 |
+| cloud | `svc-cloud` | 1101 | 984 | 400000-465535 | 9884 |
+| photos | `svc-photos` | 1102 | 979 | 500000-565535 | 9885 |
+| finance | `svc-finance` | 1103 | 983 | 600000-665535 | 9886 |
+| observability | `svc-obs` | 1104 | 980 | 700000-765535 | 9887 |
+| home | `svc-home` | 1105 | 982 | 800000-865535 | 9888 |
+| vert | `svc-vert` | 1106 | 978 | 900000-965535 | 9889 |
+
+- Every user has `linger` (their systemd user manager runs at boot), their own podman storage
+  (`/var/lib/podman-images/<user>`) and their own subid range; quadlet-nix puts
+  `ConditionUser=<uid>` on each unit, so a unit only runs in its owner's manager.
+- `server` has `extraGroups = [ "wheel" ]` only, no `NOPASSWD`, and
+  `nix.settings.trusted-users = [ "root" ]`. Deploys set `NIX_SSHOPTS='-t'` so the remote sudo can
+  prompt for a password.
+- Inspecting another domain needs root: `sudo systemctl --user -M svc-media@ status jellyfin.service`
+  (or `sudo -u svc-media XDG_RUNTIME_DIR=/run/user/1100 systemctl --user ...`). The journal is
+  readable without root: `journalctl _SYSTEMD_USER_UNIT=jellyfin.service`.
+
+**Four traps, all of which cost downtime during the migration:**
+
+1. **uid != gid.** `users.groups.<name> = {}` lets NixOS assign the gids (978-984); the users got
+   1100-1106. Anything that assumes `gid == uid` leaves the podman user without the group access it
+   needs to `statfs`/`chown` its own bind-mount sources, and containers fail with
+   `permission denied` *before* starting. Use the real gid.
+2. **`keep-id` without a uid.** Plain `UserNS = "keep-id"` maps the *host* uid to the same value
+   inside, so an image's user 1000 becomes a subuid (`<start>+999`) and stops owning the domain's
+   data — containers that only read survive, ones that create files die. Use
+   `keep-id:uid=1000,gid=1000` (media pod, qbittorrent) or the image's own user, as nextcloud does
+   with `keep-id:uid=33,gid=33`.
+3. **Stale ownership.** Files created while a mapping was wrong keep that uid forever. Any userns
+   change needs one `chown -R <user>:<group>` pass over the domain's trees afterwards.
+4. **Unit start must not equal an image pull.** A fresh user has an empty image store, and a
+   failing pod member tears down the whole pod, killing the other members' in-flight pulls.
+   Pre-pull as the domain user (`podman pull`) before starting a domain for the first time.
+
 - **Ports**: each container's `PublishPort` is compensated by opening the host
   firewall port in the module (`networking.firewall.allowedTCPPorts`). If you
   add a published port, add the firewall entry in the same file.
@@ -177,6 +229,27 @@ Ingress terminates on **mac-mini**, not server:
   `.2`–`.4`, with NAT masquerade on `end0`. `server` joins as `wg-hub` on
   `10.100.0.5/32`. Service ingress (nginx upstreams, admin UIs) runs over this
   tunnel; clients reach services directly at `10.100.0.5:<port>`.
+- **Pi-hole** (`pihole.nix`, mac-mini) is the resolver for the WireGuard subnet:
+  it answers on `10.100.0.1:53` (wg0) and `127.0.0.1:53` (used by the `pihole`
+  CLI) only. Peers point their resolver at `10.100.0.1`; LAN/WAN hosts cannot
+  reach it. Dashboard: `http://10.100.0.1:3080/admin`. The firewall opens
+  `53/tcp+udp` and `3080/tcp` on `wg0` only, and the dashboard/API has a
+  webserver ACL for `10.100.0.0/24`.
+- It runs on the hub and **not** on server deliberately. Server egresses through
+  Mullvad, which rejects plain DNS on port 53 host-wide (`host example.com
+  1.1.1.1` → "connection refused" while 443 works), so a public upstream there
+  dies with "failed to send UDP request: Operation not permitted" and REFUSED
+  answers. Pointing it at server's systemd-resolved stub instead would make
+  WireGuard DNS depend on the VPN tunnel. mac-mini has a direct connection, and
+  `pihole.nix` therefore uses public upstreams (`config.homelab.services.pihole.upstreams`).
+- The listener is `listeningMode = "NONE"` plus
+  `misc.dnsmasq_lines = [ "bind-dynamic" "interface=wg0" "listen-address=127.0.0.1" ]`.
+  dnsmasq must bind specific addresses rather than the wildcard: a TCP wildcard
+  bind on port 53 fails with "Address already in use" when another resolver
+  already owns a specific address on that port (`SO_REUSEADDR` only rescues the
+  UDP socket, so the symptom is a resolver that half-works), and `bind-dynamic`
+  re-binds when the wg0 address is recreated, which `bind-interfaces` (Pi-hole's
+  `BIND` mode) does not.
 - **server** runs the `mullvad-vpn` module: `services.mullvad-vpn` +
   auto-login/connect, Mullvad DNS, DoT DNSSEC via `systemd-resolved`, and
   `checkReversePath = "loose"` for the VPN interface. qbittorrent binds it.
@@ -202,13 +275,16 @@ Ingress terminates on **mac-mini**, not server:
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
 | vert (web UI) | server | 3012 | vert.nix |
 | vertd (video conversion API) | server | 24153 | vert.nix |
+| pi-hole FTL DNS | mac-mini | 53/tcp+udp (wg0) | pihole.nix |
+| pi-hole dashboard/API | mac-mini | 3080 (wg0) | pihole.nix |
 | grafana | server | 3030 (not 3000 — nextcloud) | observability.nix |
 | prometheus | server | 9090 | observability.nix |
 | node / nut / podman exporters | server (+9100 mac-mini) | 9100 / 9101 / 9882 | observability.nix |
 | WireGuard | mac-mini | 51820/udp | mac-mini/configuration.nix |
 
 Exposure: `mac-mini` globally opens only `22` (SSH), `80`/`443` (nginx) and
-`51820/udp` (WireGuard). On `server`, every service port above is scoped to the
+`51820/udp` (WireGuard). Pi-hole's `53` and `3080` bind only `wg0`/loopback, so
+they are not globally open either. On `server`, every service port above is scoped to the
 `wg-hub` interface (reachable only by WireGuard peers / nginx) except SSH `22`
 and MQTT `5005` (LAN IoT devices). Prometheus and all exporters bind
 `127.0.0.1`; `mac-mini:9100` is allowed only on `wg0` and scraped at `10.100.0.1`.

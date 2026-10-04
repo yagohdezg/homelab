@@ -96,10 +96,14 @@ in {
                     local flake="$HOME/git/homelab"
                     case "$host" in
                         server)
+                            # `--ask-elevate-password` so the remote sudo can
+                            # prompt (NIX_SSHOPTS='-t' is rejected by
+                            # nixos-rebuild-ng and gets no TTY anyway).
                             NIX_SSHOPTS='-o StrictHostKeyChecking=accept-new' \
                                 nixos-rebuild switch --flake "$flake#server" \
                                 --target-host server@${config.homelab.wireguard.serverAddress} \
-                                --build-host server@${config.homelab.wireguard.serverAddress} --sudo
+                                --build-host server@${config.homelab.wireguard.serverAddress} \
+                                --elevate=sudo --ask-elevate-password
                             ;;
                         mac-mini)
                             NIX_SSHOPTS='-o StrictHostKeyChecking=accept-new' \

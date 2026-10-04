@@ -51,6 +51,7 @@
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
                     ./modules/site.nix
+                    ./modules/pihole.nix
                     # ./modules/llm.nix
                 ];
             };
@@ -78,6 +79,7 @@
                     ./modules/immich.nix
                     ./modules/open-webui.nix
                     ./modules/vert.nix
+                    ./modules/users.nix
                 ];
             };
 

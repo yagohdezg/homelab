@@ -69,6 +69,10 @@ in {
                 publicKey = "REDACTED_WG_PUBLIC_KEY";
                 allowedIPs = [ "10.100.0.5/32" ];
             }
+            {
+                publicKey = "REDACTED_WG_PUBLIC_KEY";
+                allowedIPs = [ "10.100.0.6/32" ];
+            }
         ];
     };
 

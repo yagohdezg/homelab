@@ -27,6 +27,35 @@ scrape_configs:
       - targets: ['localhost:9882']
         labels:
           service: 'server-podman'
+          user: 'ai'
+      - targets: ['localhost:9883']
+        labels:
+          service: 'server-podman'
+          user: 'svc-media'
+      - targets: ['localhost:9884']
+        labels:
+          service: 'server-podman'
+          user: 'svc-cloud'
+      - targets: ['localhost:9885']
+        labels:
+          service: 'server-podman'
+          user: 'svc-photos'
+      - targets: ['localhost:9886']
+        labels:
+          service: 'server-podman'
+          user: 'svc-finance'
+      - targets: ['localhost:9887']
+        labels:
+          service: 'server-podman'
+          user: 'svc-obs'
+      - targets: ['localhost:9888']
+        labels:
+          service: 'server-podman'
+          user: 'svc-home'
+      - targets: ['localhost:9889']
+        labels:
+          service: 'server-podman'
+          user: 'svc-vert'
 
   - job_name: 'server-systemd'
     static_configs:

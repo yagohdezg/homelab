@@ -2,6 +2,7 @@
 
 let
     cfg = config.homelab;
+    stack = cfg.stacks.vert;
     projectName = "vert";
 
     frontendPort = 3012;
@@ -24,11 +25,11 @@ in {
     ];
 
     systemd.tmpfiles.rules = [
-        "d ${vertdData} 0700 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+        "d ${vertdData} 0700 ${stack.user} ${stack.user} -"
     ];
 
     virtualisation.quadlet.builds."${projectName}-frontend" = {
-        uid = cfg.userUid;
+        uid = stack.uid;
         buildConfig = {
             ImageTag = frontendImage;
             SetWorkingDirectory = vertRef;
@@ -54,7 +55,7 @@ in {
 
     virtualisation.quadlet.containers = {
         "${projectName}-frontend" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = projectName;
                 Image = frontendImage;
@@ -68,7 +69,7 @@ in {
         };
 
         "${projectName}d" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}d";
                 Image = vertdImage;

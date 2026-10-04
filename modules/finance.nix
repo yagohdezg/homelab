@@ -2,6 +2,7 @@
 
 let
     cfg = config.homelab;
+    stack = cfg.stacks.finance;
     projectName = "finance";
     railsEnv = {
         POSTGRES_USER = "sure_user";
@@ -32,15 +33,15 @@ in {
                 POSTGRES_PASSWORD=@surePostgresPassword@
             '';
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     virtualisation.quadlet.enable = true;
-    virtualisation.quadlet.networks.${projectName} = { uid = cfg.userUid; };
+    virtualisation.quadlet.networks.${projectName} = { uid = stack.uid; };
 
     virtualisation.quadlet.containers = {
         "${projectName}-db" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
@@ -57,7 +58,7 @@ in {
         };
 
         "${projectName}-redis" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-redis";
                 Network = [ "${projectName}.network" ];
@@ -69,7 +70,7 @@ in {
         };
 
         "${projectName}-web" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-web";
                 Network = [ "${projectName}.network" ];
@@ -87,7 +88,7 @@ in {
         };
 
         "${projectName}-worker" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-worker";
                 Network = [ "${projectName}.network" ];

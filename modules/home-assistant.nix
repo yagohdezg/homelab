@@ -2,6 +2,7 @@
 
 let 
     cfg = config.homelab;
+    stack = cfg.stacks.home;
     projectName = "home-assistant";
 in {
     networking.firewall.allowedTCPPorts = [ 5005 ];
@@ -15,21 +16,21 @@ in {
             [ config.sops.placeholder."${projectName}/rtsp_password" ]
             (builtins.readFile ../config/frigate.yml);
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     sops.templates."mosquitto.conf" = {
         content = builtins.readFile ../config/mosquitto.conf;
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     virtualisation.quadlet.enable = true;
-    virtualisation.quadlet.networks.${projectName} = { uid = cfg.userUid; };
+    virtualisation.quadlet.networks.${projectName} = { uid = stack.uid; };
 
     virtualisation.quadlet.containers = {
         frigate = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "frigate";
                 Network = [ "${projectName}.network" ];
@@ -56,7 +57,7 @@ in {
         };
 
         home-assistant = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "home-assistant";
                 Network = [ "${projectName}.network" ];
@@ -73,7 +74,7 @@ in {
         };
 
         mqtt = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "mqtt";
                 Network = [ "${projectName}.network" ];

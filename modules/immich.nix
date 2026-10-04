@@ -2,6 +2,7 @@
 
 let
     cfg = config.homelab;
+    stack = cfg.stacks.photos;
     projectName = "immich";
 
     # Rootless podman won't create nested parents of bind-mount sources, so the
@@ -18,19 +19,30 @@ in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2283 ];
 
     systemd.tmpfiles.rules =
-        map (dir: "d ${dir} 0755 ${cfg.user} ${config.users.users.${cfg.user}.group} -") dirs
+        map (dir: "d ${dir} 0755 ${stack.user} ${stack.user} -") dirs
         # The consistent Postgres dump is owner-only (it contains the full
         # database).
         ++ [
-            "d ${cfg.paths.data.hot}/immich/dumps 0700 ${cfg.user} ${config.users.users.${cfg.user}.group} -"
+            "d ${cfg.paths.data.hot}/immich/dumps 0700 ${stack.user} ${stack.user} -"
         ];
 
     sops.secrets."${projectName}/postgres_password" = {};
 
     # Restore-side secret for the offsite backup: the restic repo password.
     sops.secrets."${projectName}/restic_password" = {
-        owner = cfg.user;
+        owner = stack.user;
         mode = "0400";
+    };
+
+    # rclone remote for the offsite gdrive repository. sops-nix sets one owner
+    # per rendered file, so render a per-domain copy; restic points
+    # RCLONE_CONFIG at it because rclone defaults to $HOME/.config/rclone,
+    # which moved with the service-user migration.
+    sops.secrets."rclone/gdrive_nextcloud" = {};
+    sops.templates."rclone-${stack.user}.conf" = {
+        content = config.sops.placeholder."rclone/gdrive_nextcloud";
+        mode = "0400";
+        owner = stack.user;
     };
 
     # Only the DB password is secret; everything else is plain unit config.
@@ -43,16 +55,16 @@ in {
                 DB_PASSWORD=@postgresPassword@
             '';
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     virtualisation.quadlet.enable = true;
-    virtualisation.quadlet.networks.${projectName} = { uid = cfg.userUid; };
+    virtualisation.quadlet.networks.${projectName} = { uid = stack.uid; };
 
     virtualisation.quadlet.containers = {
         # VectorChord-enabled Postgres image required by Immich.
         "${projectName}-db" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
@@ -72,7 +84,7 @@ in {
         };
 
         "${projectName}-redis" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-redis";
                 Network = [ "${projectName}.network" ];
@@ -83,7 +95,7 @@ in {
         };
 
         "${projectName}-machine-learning" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-machine-learning";
                 Network = [ "${projectName}.network" ];
@@ -99,7 +111,7 @@ in {
         };
 
         "${projectName}-server" = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-server";
                 Network = [ "${projectName}.network" ];
@@ -126,18 +138,19 @@ in {
         };
     };
 
-    # Node/V8 keeps its heap high-water mark after bulk imports and never
-    # returns it to the OS, so recycle the server process nightly.
-    systemd.user.services."${projectName}-server-restart" = {
+    # Node/V8 never returns its heap high-water mark, so recycle nightly. A
+    # system unit: a `systemd.user` unit would run for every user.
+    systemd.services."${projectName}-server-restart" = {
         description = "Restart the Immich server container";
         serviceConfig = {
             Type = "oneshot";
-            Environment = "XDG_RUNTIME_DIR=/run/user/${toString cfg.userUid}";
-            ExecStart = "${pkgs.systemd}/bin/systemctl --user restart ${projectName}-server.service";
+            User = stack.user;
+            Environment = "XDG_RUNTIME_DIR=/run/user/${toString stack.uid}";
+            ExecStart = "${config.systemd.package}/bin/systemctl --user restart ${projectName}-server.service";
         };
     };
 
-    systemd.user.timers."${projectName}-server-restart" = {
+    systemd.timers."${projectName}-server-restart" = {
         description = "Daily restart of the Immich server container";
         wantedBy = [ "timers.target" ];
         timerConfig = {
@@ -147,7 +160,7 @@ in {
     };
 
     services.restic.backups.${projectName} = {
-        user = cfg.user;
+        user = stack.user;
         repository = "rclone:gdrive-nextcloud:/immich";
         passwordFile = config.sops.secrets."${projectName}/restic_password".path;
         initialize = true;
@@ -159,7 +172,7 @@ in {
 
         backupPrepareCommand = ''
             set -euo pipefail
-            export XDG_RUNTIME_DIR=/run/user/${toString cfg.userUid}
+            export XDG_RUNTIME_DIR=/run/user/${toString stack.uid}
             ${config.virtualisation.podman.package}/bin/podman exec ${projectName}-db \
                 pg_dumpall --clean --if-exists --username=immich \
                 > ${cfg.paths.data.hot}/immich/dumps/immich-db.sql
@@ -180,16 +193,22 @@ in {
         timerConfig = null;
     };
 
+    # rclone defaults to $HOME/.config/rclone/rclone.conf; the service-user
+    # migration moved the home, so point both units at the rendered config.
+    systemd.services."restic-backups-${projectName}".environment.RCLONE_CONFIG =
+        config.sops.templates."rclone-${stack.user}.conf".path;
+
     systemd.services."restic-verify-immich" = {
         description = "Rotating payload verification of the immich restic repository";
         environment = {
-            HOME = toString config.users.users.${cfg.user}.home;
+            HOME = toString config.users.users.${stack.user}.home;
             RESTIC_REPOSITORY = config.services.restic.backups.${projectName}.repository;
             RESTIC_PASSWORD_FILE = toString config.services.restic.backups.${projectName}.passwordFile;
+            RCLONE_CONFIG = config.sops.templates."rclone-${stack.user}.conf".path;
         };
         serviceConfig = {
             Type = "oneshot";
-            User = cfg.user;
+            User = stack.user;
         };
         script = ''
             t=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d)

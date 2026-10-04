@@ -2,6 +2,7 @@
 
 let 
     cfg = config.homelab;
+    stack = cfg.stacks.obs;
     projectName = "observability";
     podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
 in {
@@ -10,23 +11,29 @@ in {
     # never need to be exposed.
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3030 ];
 
-    # Prometheus Podman Exporter
-    systemd.services.prometheus-podman-exporter = {
-        enable = true;
-        description = "Prometheus Podman Exporter";
-        after = [ "podman.service" "podman.socket" ];
-        wants = [ "podman.socket" ];
-
-        serviceConfig = {
-            Type = "simple";
-            ExecStart = "${podmanExporter}/bin/prometheus-podman-exporter --web.listen-address 127.0.0.1:9882 --collector.enable-all --collector.enhance-metrics --collector.store_labels ";
-            User = "server";
-            Group = "podman";
-            Environment = "CONTAINER_HOST=unix:///run/user/${toString config.users.users.server.uid}/podman/podman.sock";
-            Restart = "on-failure";
-        };
-        wantedBy = [ "multi-user.target" ];
-    };
+    # One exporter per domain: each has its own rootless socket and one
+    # exporter talks to one endpoint. Ports match config/prometheus.yml.
+    systemd.services = lib.listToAttrs (
+        lib.map
+            (u: lib.nameValuePair "prometheus-podman-exporter-${u.user}" {
+                description = "Prometheus Podman Exporter (${u.user})";
+                wantedBy = [ "multi-user.target" ];
+                after = [ "user@${toString u.uid}.service" ];
+                wants = [ "user@${toString u.uid}.service" ];
+                serviceConfig = {
+                    Type = "simple";
+                    User = u.user;
+                    Environment = [
+                        "CONTAINER_HOST=unix:///run/user/${toString u.uid}/podman/podman.sock"
+                        "XDG_RUNTIME_DIR=/run/user/${toString u.uid}"
+                    ];
+                    ExecStart = "${podmanExporter}/bin/prometheus-podman-exporter --web.listen-address 127.0.0.1:${toString u.exporterPort} --collector.enable-all --collector.enhance-metrics --collector.store_labels";
+                    Restart = "on-failure";
+                };
+            })
+            # `ai` first, so it keeps port 9882 (see config/prometheus.yml).
+            ([ { user = cfg.aiUser; uid = cfg.aiUid; exporterPort = 9882; } ] ++ lib.attrValues cfg.stacks)
+    );
 
     services.prometheus.exporters = {
         node = {
@@ -79,14 +86,14 @@ in {
                 GF_SECURITY_ADMIN_PASSWORD=@grafanaAdminPassword@
             '';
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     virtualisation.quadlet.enable = true;
 
     virtualisation.quadlet.containers = {
         prometheus = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "prometheus";
                 Network = [ "host" ];
@@ -101,7 +108,7 @@ in {
         };
 
         grafana = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "grafana";
                 Network = [ "host" ];
@@ -111,7 +118,12 @@ in {
                     GF_SERVER_HTTP_PORT = "3030";
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
-                Volume = [ "${cfg.paths.data.hot}/grafana:/var/lib/grafana:U" ];
+                Volume = [
+                    "${cfg.paths.data.hot}/grafana:/var/lib/grafana:U"
+                    # Datasource + dashboard + alert rules from config/grafana/.
+                    "${../config/grafana/provisioning}:/etc/grafana/provisioning:ro"
+                    "${../config/grafana/dashboards}:/etc/grafana/dashboards:ro"
+                ];
             };
             unitConfig = {
                 Wants = [ "prometheus.service" ];

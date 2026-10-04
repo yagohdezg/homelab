@@ -48,7 +48,8 @@
         };
         settings = {
             auto-optimise-store = true;
-            trusted-users = [ "server" ];
+            # `server` is an interactive admin, not a container user.
+            trusted-users = [ "root" ];
             experimental-features = [ "nix-command" "flakes" ];
         };
     };
@@ -60,30 +61,22 @@
         yt-dlp speedtest-cli
     ];
 
-    # Group configuration
-    users.groups.containers = { };
-
-    # User configuration
-    sops.secrets."passwords/server" = {};
+    sops.secrets."passwords/server" = {
+        neededForUsers = true;
+    };
     users.users.server.linger = true;
     users.users.server = {
         isNormalUser = true;
         uid = config.homelab.userUid;
         autoSubUidGidRange = true;
-        extraGroups = [ "wheel" "podman" "video" "render" "containers" ];
+        # Containers run as the service users; no root-equivalent groups.
+        extraGroups = [ "wheel" ];
         hashedPasswordFile = config.sops.secrets."passwords/server".path;
         openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
-    security.sudo.extraRules = [{
-        users = [ "server" ];
-        commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
-    }];
+    # No passwordless sudo: deploys use NIX_SSHOPTS='-t' so sudo can prompt.
 
-    # Graphics configuration
-    # Kernel 6.18 ships the new "xe" driver which claims Alder Lake (PCI 4680)
-    # via modalias at boot but refuses to drive it, preventing i915 from
-    # loading and leaving /dev/dri without renderD128 (hardware transcoding).
     boot.blacklistedKernelModules = [ "xe" ];
     boot.kernelModules = [ "i915" ];
 

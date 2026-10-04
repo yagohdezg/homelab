@@ -2,6 +2,7 @@
 
 let
     cfg = config.homelab;
+    stack = cfg.stacks.media;
     projectName = "mediaserver";
     media = "${cfg.paths.data.cold}/media";
     qbitImage = "localhost/qbittorrent-vuetorrent:latest";
@@ -10,6 +11,7 @@ in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 8080 ] ++ (pkgs.lib.range 2003 2009);
 
     sops.secrets."prowlarr/api_key" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
@@ -51,7 +53,7 @@ in {
             (builtins.readFile ../config/cross-seed.js);
 
         mode = "600";
-        owner = "server";
+        owner = stack.user;
     };
 
     # qBittorrent credentials for cross-seed, injected as env vars so its JS
@@ -63,14 +65,14 @@ in {
             QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
         '';
         mode = "0600";
-        owner = "server";
+        owner = stack.user;
     };
 
     # Prowlarr pins its API key via env override (overrides config.xml).
     sops.templates."prowlarr.env" = {
         content = "PROWLARR__AUTH__APIKEY=${config.sops.placeholder."prowlarr/api_key"}\n";
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     # Configarr secrets, consumed via the `!env` tag in config/configarr.yml.
@@ -94,9 +96,10 @@ in {
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
         '';
         mode = "0400";
-        owner = "server";
+        owner = stack.user;
     };
 
     # qbit_manage config: hardlink-aware cleanup of upgraded ("old") torrents.
@@ -109,7 +112,7 @@ in {
             ]
             (builtins.readFile ../config/qbit-manage.yml);
         mode = "0600";
-        owner = "server";
+        owner = stack.user;
     };
 
     # Tags single-episode torrents so season packs can be searched for later.
@@ -121,15 +124,17 @@ in {
             ]
             (builtins.readFile ../scripts/qbt_single_ep_tag.py);
         mode = "0700";
-        owner = "server";
+        owner = stack.user;
     };
 
     virtualisation.quadlet.enable = true;
     virtualisation.quadlet.pods.${projectName} = {
-        uid = cfg.userUid;
+        uid = stack.uid;
         podConfig = {
             PodName = projectName;
-            UserNS = "keep-id";
+            # Pin uid/gid 1000 to the domain user, or the images' user 1000
+            # lands on a subuid and owns nothing.
+            UserNS = "keep-id:uid=1000,gid=1000";
             PublishPort = [
                 "2000:8096"  # jellyfin
                 "2002:5055"  # jellyseerr
@@ -145,7 +150,7 @@ in {
     };
 
     virtualisation.quadlet.builds."${projectName}-qbittorrent" = {
-        uid = cfg.userUid;
+        uid = stack.uid;
         buildConfig = {
             ImageTag = qbitImage;
             File = "${../images/qbittorrent.Dockerfile}";
@@ -155,11 +160,11 @@ in {
 
     virtualisation.quadlet.containers = {
         qbittorrent = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "qbittorrent";
                 Network = [ "host" ];
-                UserNS = "keep-id";
+                UserNS = "keep-id:uid=1000,gid=1000";
                 Image = qbitImage;
                 Environment = { QBT_LEGAL_NOTICE = "confirm"; };
                 StopTimeout = 120;
@@ -178,7 +183,7 @@ in {
         };
 
         jellyfin = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "jellyfin";
                 Pod = [ "${projectName}.pod" ];
@@ -196,7 +201,7 @@ in {
         };
 
         jellyseerr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "jellyseerr";
                 Pod = [ "${projectName}.pod" ];
@@ -208,7 +213,7 @@ in {
         };
 
         jackett = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "jackett";
                 Pod = [ "${projectName}.pod" ];
@@ -223,7 +228,7 @@ in {
         };
 
         prowlarr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "prowlarr";
                 Pod = [ "${projectName}.pod" ];
@@ -236,7 +241,7 @@ in {
         };
 
         radarr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "radarr";
                 Pod = [ "${projectName}.pod" ];
@@ -251,7 +256,7 @@ in {
         };
 
         sonarr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "sonarr";
                 Pod = [ "${projectName}.pod" ];
@@ -266,7 +271,7 @@ in {
         };
 
         sonarr-anime = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "sonarr-anime";
                 Pod = [ "${projectName}.pod" ];
@@ -281,7 +286,7 @@ in {
         };
 
         bazarr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "bazarr";
                 Pod = [ "${projectName}.pod" ];
@@ -296,7 +301,7 @@ in {
         };
 
         cross-seed = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "cross-seed";
                 Pod = [ "${projectName}.pod" ];
@@ -314,7 +319,7 @@ in {
         };
 
         qbit-manage = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "qbit-manage";
                 Pod = [ "${projectName}.pod" ];
@@ -342,7 +347,7 @@ in {
         };
 
         configarr = {
-            uid = cfg.userUid;
+            uid = stack.uid;
             containerConfig = {
                 ContainerName = "configarr";
                 Network = [ "host" ];
@@ -368,7 +373,7 @@ in {
         path = [ pkgs.uv pkgs.python3 ];
         serviceConfig = {
             Type = "oneshot";
-            User = cfg.user;
+            User = stack.user;
             ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."qbt_single_ep_tag.py".path}";
             Restart = "on-failure";
             RestartSec = "30s";

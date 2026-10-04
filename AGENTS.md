@@ -102,3 +102,4 @@ non-secret alternative (for example changing a `config.homelab.*` value, adding 
   `systemd-boot.graceful = true`, `hardware.asahi.extractPeripheralFirmware = false`).
 - Prefer `--build-host server@...` for heavy builds; the mac-mini is headless and
   low-power.
+- Do not write comments that restate the code; comment only non-obvious constraints.

@@ -20,6 +20,18 @@
         aiUser = "ai";
         aiUid = 1001;
         aiGroup = "ai";
+
+        # One unprivileged user per trust domain. Subid ranges must not overlap:
+        # server owns 100000-165535, ai 200000-265535.
+        stacks = {
+            media = { user = "svc-media"; uid = 1100; subidStart = 300000; exporterPort = 9883; };
+            cloud = { user = "svc-cloud"; uid = 1101; subidStart = 400000; exporterPort = 9884; };
+            photos = { user = "svc-photos"; uid = 1102; subidStart = 500000; exporterPort = 9885; };
+            finance = { user = "svc-finance"; uid = 1103; subidStart = 600000; exporterPort = 9886; };
+            obs = { user = "svc-obs"; uid = 1104; subidStart = 700000; exporterPort = 9887; };
+            home = { user = "svc-home"; uid = 1105; subidStart = 800000; exporterPort = 9888; };
+            vert = { user = "svc-vert"; uid = 1106; subidStart = 900000; exporterPort = 9889; };
+        };
         timezone = "Europe/Madrid";
 
         dns = "example.com";
@@ -98,6 +110,10 @@
             mullvad = {
                 dns = [ "1.1.1.1" "1.0.0.1" ];
                 relay = "es";
+            };
+            pihole = {
+                upstreams = [ "1.1.1.1" "1.0.0.1" ];
+                webPort = 3080;
             };
             llm = {
                 ctxSize = 4096;
