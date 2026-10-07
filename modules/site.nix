@@ -35,7 +35,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} llm.${siteDns} vert.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} libre.${siteDns} llm.${siteDns} vert.${siteDns} cv.${siteDns} admin.libre.${siteDns} gmail.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -174,6 +174,39 @@ in {
                     '';
                 };
             };
+            "librechat" = {
+                serverName = "libre.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:3013";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
+                        # Answers stream over SSE; do not buffer them at the edge.
+                        proxy_buffering off;
+                        proxy_read_timeout 3600s;
+                        proxy_send_timeout 3600s;
+                    '';
+                };
+            };
+            # LibreChat admin panel (ClickHouse). Admin surface, so the same
+            # WireGuard/LAN scoping as the LiteLLM admin UI.
+            "librechat-admin" = {
+                serverName = "admin.libre.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:3015";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
+                        allow 10.100.0.0/24;
+                        allow 192.0.2.0/24;
+                        deny all;
+                    '';
+                };
+            };
             # LiteLLM: /v1 is public so any user's browser can use their own
             # virtual key via an Open WebUI Direct Connection. Everything else
             # (Admin UI, /key, /user, /team, /budget, /model, ...) is WireGuard-only.
@@ -207,6 +240,43 @@ in {
                             allow 192.0.2.0/24;
                             deny all;
                         '';
+                    };
+                };
+            };
+            "cv" = {
+                serverName = "cv.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:3014";
+                    proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
+                    '';
+                };
+            };
+            # Per-user Gmail MCP (services/gmail-mcp). Only the OAuth routes are
+            # exposed at the edge; LibreChat reaches /mcp directly over the "ai"
+            # network, so the MCP endpoint stays off the public hostname.
+            "gmail-mcp" = {
+                serverName = "gmail.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations = {
+                    # Browser-facing OAuth: LibreChat opens /authorize and Google
+                    # redirects back to /oauth/callback. Everything else (the MCP
+                    # endpoint, token exchange, registration) stays internal.
+                    "/authorize" = {
+                        proxyPass = "http://${serverIp}:3016";
+                    };
+                    "/oauth/" = {
+                        proxyPass = "http://${serverIp}:3016";
+                    };
+                    "/healthz" = {
+                        proxyPass = "http://${serverIp}:3016";
+                    };
+                    "/" = {
+                        return = "404";
                     };
                 };
             };

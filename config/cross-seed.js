@@ -1,6 +1,79 @@
 "use strict";
+const { execFileSync } = require("node:child_process");
+const { readFileSync, writeFileSync } = require("node:fs");
+const path = require("node:path");
+
 const mediaHost = "@mediaHost@";
-const torznabIndexers = "@torznabIndexers@".split(",");
+
+// cross-seed needs one Torznab url per indexer: neither Prowlarr nor cross-seed
+// serves an "all indexers" feed (Prowlarr only routes `/{id}/api`). So the list
+// is read from the Prowlarr API at startup instead of being listed by hand.
+//
+// cross-seed imports this file with `import()`, and `fetch` has no synchronous
+// form, so the lookup runs in a child node process. The result is cached: a
+// Prowlarr restart must not take cross-seed down with it.
+const prowlarrUrl = `http://${mediaHost}:9696`;
+const prowlarrKey = process.env.PROWLARR_API_KEY || "";
+const torznabCachePath = path.join(__dirname, "torznab-cache.json");
+
+const FETCH_PROWLARR_INDEXERS = `
+(async () => {
+    const base = process.env.PROWLARR_BASE;
+    const key = process.env.PROWLARR_KEY;
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const res = await fetch(new URL("/api/v1/indexer", base), {
+                headers: { "X-Api-Key": key },
+                signal: AbortSignal.timeout(5000),
+            });
+            if (!res.ok) {
+                const error = new Error("HTTP " + res.status);
+                // bad key: retrying cannot help
+                error.permanent = res.status === 401 || res.status === 403;
+                throw error;
+            }
+            const indexers = await res.json();
+            process.stdout.write(JSON.stringify(indexers
+                .filter((indexer) => indexer.enable && indexer.protocol === "torrent")
+                .map((indexer) => base + "/" + indexer.id + "/api?apikey=" + encodeURIComponent(key))));
+            return;
+        } catch (error) {
+            if (error.permanent || attempt >= 5) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+    }
+})().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+});
+`;
+
+function torznabUrlsFromProwlarr() {
+    try {
+        const urls = JSON.parse(
+            execFileSync(process.execPath, [], {
+                input: FETCH_PROWLARR_INDEXERS,
+                encoding: "utf8",
+                timeout: 60000,
+                env: { ...process.env, PROWLARR_BASE: prowlarrUrl, PROWLARR_KEY: prowlarrKey },
+            })
+        );
+        writeFileSync(torznabCachePath, JSON.stringify(urls));
+        return urls;
+    } catch (error) {
+        const detail = `${error.stderr ?? error.message}`.trim().split("\n").pop();
+        console.error(`[cross-seed] Prowlarr indexer lookup failed: ${detail}`);
+        try {
+            const cached = JSON.parse(readFileSync(torznabCachePath, "utf8"));
+            console.error(`[cross-seed] falling back to ${cached.length} cached Torznab urls`);
+            return cached;
+        } catch {
+            // Restart=always retries once Prowlarr is up; starting with an empty
+            // list would silently disable all searching.
+            throw new Error("cannot read the Prowlarr indexer list and no cache exists");
+        }
+    }
+}
 // qBittorrent credentials are injected as env vars (from sops) and must be
 // percent-encoded: cross-seed parses the client URL with `new URL()`, which
 // rejects URL-unsafe characters in userinfo.
@@ -25,17 +98,10 @@ module.exports = {
      */
     apiKey: undefined,
     /**
-     * List of Torznab URLs.
-     * For Jackett, click "Copy RSS feed".
-     * For Prowlarr, click on the indexer name and copy the Torznab Url, then
-     * append "?apikey=YOUR_PROWLARR_API_KEY". Wrap each URL in quotation marks
-     * and separate them with commas, and surround the entire set in brackets.
-     * https://www.cross-seed.org/docs/basics/getting-started#3-edit-the-config-file
+     * List of Torznab URLs, built from every enabled torrent indexer in
+     * Prowlarr (see torznabUrlsFromProwlarr above).
      */
-    torznab: torznabIndexers.map(
-        (indexer) =>
-            `http://${mediaHost}:9117/api/v2.0/indexers/${indexer}/results/torznab/api?apikey=@jackettApiKey@`
-    ),
+    torznab: torznabUrlsFromProwlarr(),
     /**
      * URL(s) to your Sonarr instance(s). For benefits and usage, please read:
      * https://www.cross-seed.org/docs/tutorials/id-searching

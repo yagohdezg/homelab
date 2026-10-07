@@ -182,6 +182,8 @@ in {
                 # Manage providers/models from the Admin UI instead of a config file.
                 STORE_MODEL_IN_DB=True
                 # Direct Connections call this from the browser on chat.<dns>.
+                # LibreChat talks to LiteLLM server-to-server, so it needs no
+                # CORS origin here.
                 LITELLM_CORS_ORIGINS=https://chat.@siteDns@
                 PROXY_BASE_URL=https://llm.@siteDns@
             '';

@@ -36,7 +36,7 @@ Modules are composed per host. **A module is only active on a host if that
 host's list imports it** — grep `flake.nix` first when looking for a service.
 
 - **`server`**: `config.nix`, `homelab/server/{configuration,hardware-configuration,drives,ups}.nix`,
-  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,vert,users}.nix`.
+  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,librechat,codeinterpreter,vert,cv,users}.nix`.
   (`modules/minecraft.nix` is parked: no host imports it.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
   `modules/{site,pihole}.nix`, plus `nixos-apple-silicon` support (`modules/llm.nix`
@@ -67,8 +67,13 @@ modules/                       # reusable NixOS modules (see host import lists)
   observability.nix            # prometheus + grafana + node/nut/podman exporters
   home-assistant.nix           # home-assistant + frigate + mosquitto
   open-webui.nix               # Open WebUI + LiteLLM + SearXNG + Open Terminal (server)
+  librechat.nix                # LibreChat + MongoDB + ClickHouse admin panel (server);
+                               # libre.<dns> and admin.libre.<dns> point here
+  codeinterpreter.nix          # Code Interpreter API for LibreChat (server); internal
+                               # "ai" network only, no published port
   vert.nix                     # VERT file-conversion UI + vertd (server); builds
                                # upstream's Containerfile from upstream main
+  cv.nix                       # Reactive Resume + postgres (server); cv.<dns>
   llm.nix                      # llama.cpp llama-server (mac-mini)
   minecraft.nix                # NeoForge server (currently NOT imported)
 
@@ -154,7 +159,11 @@ source of truth.
 | observability | `svc-obs` | 1104 | 980 | 700000-765535 | 9887 |
 | home | `svc-home` | 1105 | 982 | 800000-865535 | 9888 |
 | vert | `svc-vert` | 1106 | 978 | 900000-965535 | 9889 |
+| cv | `svc-cv` | 1107 | auto | 1000000-1065535 | 9890 |
 
+- The `gid` column is what NixOS happens to have picked; only the uids are pinned. A new
+  domain's gid is allocated on first activation and persisted in `/var/lib/nixos/gid-map`, so
+  adding one does not move the gids already in use.
 - Every user has `linger` (their systemd user manager runs at boot), their own podman storage
   (`<home>/containers`) and their own subid range; quadlet-nix puts
   `ConditionUser=<uid>` on each unit, so a unit only runs in its owner's manager.
@@ -214,6 +223,13 @@ source of truth.
 token/placeholder pair to the module, never by pasting a value into the
 tracked file.
 
+Writing a template does not update anything that is already running: sops-nix
+replaces the rendered file by rename, so a container keeps the file it mounted at
+start. Add `restartUnits = [ "<unit>" ]` to the template so the change is applied
+on the next switch. Units that quadlet-nix runs in a user manager (`svc-media`)
+need a small system oneshot that calls `systemctl --user -M <user>@ try-restart
+<unit>` — see `cross-seed-config-restart` in `modules/mediaserver.nix`.
+
 ---
 
 ## 7. Networking & ingress
@@ -224,7 +240,8 @@ Ingress terminates on **mac-mini**, not server:
   security headers, and proxies each `*.example.com` vhost to the server's
   WireGuard address `10.100.0.5` (e.g. `watch.*`→server:2000, `requests.*`→2002,
   `nextcloud.*`→3000, `ha.*`→5004, `office.*`→3001, `finance.*`→4000,
-  `chat.*`→3010, `llm.*`→3011, `vert.*`→3012 with `/api/`→24153). Those
+  `chat.*`→3010, `libre.*`→3013, `llm.*`→3011, `vert.*`→3012 with
+  `/api/`→24153, `cv.*`→3014, `admin.libre.*`→3015). Those
   origin ports are firewall-scoped to the `wg-hub` interface, so they are not
   reachable from the LAN.
 - **`dns-update`** (`scripts/dns_update.py`, sops-templated) polls the public
@@ -273,6 +290,9 @@ Ingress terminates on **mac-mini**, not server:
 | onlyoffice | server | 3001 | nextcloud.nix |
 | finance (Sure) web / db | server | 4000 / 4001 | finance.nix |
 | open-webui | server | 3010 | open-webui.nix |
+| librechat + mongo | server | 3013 | librechat.nix |
+| librechat admin panel | server | 3015 | librechat.nix |
+| code interpreter (codeapi) | server | internal | codeinterpreter.nix |
 | litellm + postgres | server | 3011 | open-webui.nix |
 | searxng (web search) | server | internal | open-webui.nix |
 | open-terminal (sandbox) | server | internal | open-webui.nix |
@@ -282,6 +302,7 @@ Ingress terminates on **mac-mini**, not server:
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
 | vert (web UI) | server | 3012 | vert.nix |
 | vertd (video conversion API) | server | 24153 | vert.nix |
+| reactive-resume (cv) + postgres | server | 3014 | cv.nix |
 | pi-hole FTL DNS | mac-mini | 53/tcp+udp (wg0) | pihole.nix |
 | pi-hole dashboard/API | mac-mini | 3080 (wg0) | pihole.nix |
 | grafana | server | 3030 (not 3000 — nextcloud) | observability.nix |

@@ -43,7 +43,7 @@ in {
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
         sops ssh-to-age age
-        bun nodejs opencode
+        bun nodejs opencode hcloud
         uv python314 gh
         python3Packages.huggingface-hub
     ];

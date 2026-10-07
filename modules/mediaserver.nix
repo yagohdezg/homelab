@@ -23,11 +23,9 @@ in {
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."cross-seed/jackett_api_key" = {};
     sops.secrets."cross-seed/sonarr_api_key" = {};
     sops.secrets."cross-seed/sonarr_anime_api_key" = {};
     sops.secrets."cross-seed/radarr_api_key" = {};
-    sops.secrets."cross-seed/torznab_indexers" = {};
     sops.secrets."qbit/username" = {};
     sops.secrets."qbit/password" = {};
     sops.secrets."qbit/apikey" = {};
@@ -35,37 +33,55 @@ in {
     sops.templates."cross-seed.js" = {
         content = builtins.replaceStrings
             [
-                "@jackettApiKey@"
                 "@sonarrApiKey@"
                 "@sonarrAnimeApiKey@"
                 "@radarrApiKey@"
                 "@mediaHost@"
-                "@torznabIndexers@"
             ]
             [
-                config.sops.placeholder."cross-seed/jackett_api_key"
                 config.sops.placeholder."cross-seed/sonarr_api_key"
                 config.sops.placeholder."cross-seed/sonarr_anime_api_key"
                 config.sops.placeholder."cross-seed/radarr_api_key"
                 "localhost"
-                config.sops.placeholder."cross-seed/torznab_indexers"
             ]
             (builtins.readFile ../config/cross-seed.js);
 
+        restartUnits = [ "cross-seed-config-restart.service" ];
         mode = "600";
         owner = stack.user;
     };
 
-    # qBittorrent credentials for cross-seed, injected as env vars so its JS
-    # config can percent-encode them into the client URL. sops placeholders
-    # cannot transform values, and cross-seed parses the URL with `new URL()`.
+    # Injected as env vars: config/cross-seed.js percent-encodes the client
+    # credentials into the URL (sops placeholders cannot transform values, and
+    # cross-seed parses the client URL with `new URL()`) and uses the Prowlarr
+    # key to read the indexer list from the Prowlarr API at startup.
     sops.templates."cross-seed.env" = {
         content = ''
             QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
             QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
+            PROWLARR_API_KEY=${config.sops.placeholder."prowlarr/api_key"}
         '';
+        restartUnits = [ "cross-seed-config-restart.service" ];
         mode = "0600";
         owner = stack.user;
+    };
+
+    # cross-seed reads config.js and its env file only at start, and sops-nix
+    # replaces rendered files by rename, so a running container never sees a new
+    # config. sops-nix restarts this unit when either file changes; this unit
+    # restarts cross-seed in the svc-media user manager that quadlet-nix uses.
+    systemd.services."cross-seed-config-restart" = {
+        description = "Restart cross-seed after its rendered sops config changed";
+        # runs before the user manager (nothing to restart yet); `-` tolerates
+        # the manager not being up, and RemainAfterExit keeps the unit active so
+        # sops-nix can restart it later
+        before = [ "user@${toString stack.uid}.service" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "-${pkgs.systemd}/bin/systemctl --user -M ${stack.user}@ try-restart cross-seed.service";
+        };
     };
 
     # Prowlarr pins its API key via env override (overrides config.xml).

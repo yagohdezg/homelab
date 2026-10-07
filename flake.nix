@@ -71,7 +71,11 @@
                     ./modules/home-assistant.nix
                     ./modules/immich.nix
                     ./modules/open-webui.nix
+                    ./modules/librechat.nix
+                    ./modules/gmail-mcp.nix
+                    ./modules/codeinterpreter.nix
                     ./modules/vert.nix
+                    ./modules/cv.nix
                     ./modules/users.nix
                 ];
             };

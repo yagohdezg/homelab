@@ -29,6 +29,7 @@
             obs = { user = "svc-obs"; uid = 1104; subidStart = 700000; exporterPort = 9887; };
             home = { user = "svc-home"; uid = 1105; subidStart = 800000; exporterPort = 9888; };
             vert = { user = "svc-vert"; uid = 1106; subidStart = 900000; exporterPort = 9889; };
+            cv = { user = "svc-cv"; uid = 1107; subidStart = 1000000; exporterPort = 9890; };
         };
         timezone = "Europe/Madrid";
 
@@ -137,6 +138,25 @@
             };
             openWebui = {
                 adminEmail = "admin@example.com";
+            };
+            codeapi = {
+                # JWT contract shared by LibreChat (mints) and the Code
+                # Interpreter API (verifies). `kid` must match the signing key
+                # in sops (codeapi/jwt_private_jwk / codeapi/jwt_public_jwks);
+                # changing it without reissuing that key breaks the handshake.
+                jwt = {
+                    kid = "lc-codeapi-2026-05";
+                    issuer = "librechat";
+                    audience = "codeapi";
+                    algorithm = "EdDSA";
+                    tenantId = "legacy";
+                };
+            };
+            cv = {
+                # Reactive Resume: proxied by nginx as cv.<dns>. Flip
+                # disableSignups once the first account exists.
+                port = 3014;
+                disableSignups = false;
             };
             observability = {
                 retention = "365d";

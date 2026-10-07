@@ -1,0 +1,7 @@
+fastmcp>=2.11
+uvicorn>=0.30
+starlette>=0.40
+python-multipart>=0.0.9
+pydantic>=2
+google-auth>=2.30
+google-api-python-client>=2.120
