@@ -163,7 +163,9 @@ in {
         user = stack.user;
         repository = "rclone:gdrive-nextcloud:/immich";
         passwordFile = config.sops.secrets."${projectName}/restic_password".path;
-        initialize = true;
+        # No `initialize`: the repository exists, and with it a transient DNS
+        # failure is misread as a missing repo and followed by a bogus `restic
+        # init` ("config file already exists") that hides the real error.
 
         paths = [
             "${cfg.paths.data.cold}/immich"
@@ -224,9 +226,23 @@ in {
             Type = "oneshot";
         };
         script = ''
-            rc=0
-            ${config.systemd.package}/bin/systemctl start restic-backups-immich.service || rc=$?
-            ${config.systemd.package}/bin/systemctl start restic-verify-immich.service || rc=$?
+            # The backup traverses the Mullvad tunnel, and a reconnect resets
+            # DNS for a moment; retry a few times instead of losing the night's
+            # snapshot. Verify only after a successful backup: verifying an
+            # unchanged repo costs ~1 h of offsite reads for nothing.
+            rc=1
+            for attempt in 1 2 3; do
+                if ${config.systemd.package}/bin/systemctl start restic-backups-immich.service; then
+                    rc=0
+                    break
+                fi
+                if [ "$attempt" -lt 3 ]; then
+                    sleep 300
+                fi
+            done
+            if [ "$rc" -eq 0 ]; then
+                ${config.systemd.package}/bin/systemctl start restic-verify-immich.service || rc=$?
+            fi
             exit "$rc"
         '';
     };

@@ -1,8 +1,8 @@
 # Shared 1080p quality profile + x265/x264 scoring.
 # Included by each instance via `include: - template: 1080p`.
 #
-# Qualities: Bluray-1080p and WEB 1080p only (no Remux, no HDTV, no 4K), all
-# grouped together so Bluray/WEB count as the *same* quality. Upgrades are then
+# Qualities: Bluray-1080p, WEB 1080p and HDTV-1080p only (no Remux, no 4K), all
+# grouped together so Bluray/WEB/HDTV count as the *same* quality. Upgrades are then
 # decided purely by custom format score, not by quality rank. `quality_definition`
 # is NOT here because its type differs per app (series / anime / movie).
 #
@@ -27,6 +27,7 @@ quality_profiles:
           - Bluray-1080p
           - WEBDL-1080p
           - WEBRip-1080p
+          - HDTV-1080p
 
 custom_formats:
   - trash_ids: [uploaders-spanish]
@@ -45,3 +46,7 @@ custom_formats:
     assign_scores_to:
       - name: 1080p
         score: 0
+  - trash_ids: [bd-full]
+    assign_scores_to:
+      - name: 1080p
+        score: -10000

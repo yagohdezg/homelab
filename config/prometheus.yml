@@ -53,10 +53,6 @@ scrape_configs:
         labels:
           service: 'server-podman'
           user: 'svc-home'
-      - targets: ['localhost:9889']
-        labels:
-          service: 'server-podman'
-          user: 'svc-vert'
 
   - job_name: 'server-systemd'
     static_configs:

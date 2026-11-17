@@ -35,7 +35,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} libre.${siteDns} llm.${siteDns} vert.${siteDns} cv.${siteDns} admin.libre.${siteDns} gmail.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} cv.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -65,12 +65,6 @@ in {
 
             proxy_headers_hash_max_size 1024;
             proxy_headers_hash_bucket_size 128;
-
-            # The public /api/ endpoint is scanned continuously (/.env,
-            # /proc/self/environ, ...). The real UI opens one socket.io
-            # connection plus a few calls, so cap requests per IP.
-            limit_req_zone $binary_remote_addr zone=vert_api:10m rate=5r/s;
-            limit_req_status 429;
         '';
 
 
@@ -174,75 +168,6 @@ in {
                     '';
                 };
             };
-            "librechat" = {
-                serverName = "libre.${siteDns}";
-                enableACME = true;
-                forceSSL = true;
-                locations."/" = {
-                    proxyPass = "http://${serverIp}:3013";
-                    proxyWebsockets = true;
-                    extraConfig = ''
-                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
-                        # Answers stream over SSE; do not buffer them at the edge.
-                        proxy_buffering off;
-                        proxy_read_timeout 3600s;
-                        proxy_send_timeout 3600s;
-                    '';
-                };
-            };
-            # LibreChat admin panel (ClickHouse). Admin surface, so the same
-            # WireGuard/LAN scoping as the LiteLLM admin UI.
-            "librechat-admin" = {
-                serverName = "admin.libre.${siteDns}";
-                enableACME = true;
-                forceSSL = true;
-                locations."/" = {
-                    proxyPass = "http://${serverIp}:3015";
-                    proxyWebsockets = true;
-                    extraConfig = ''
-                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
-                        allow 10.100.0.0/24;
-                        allow 192.0.2.0/24;
-                        deny all;
-                    '';
-                };
-            };
-            # LiteLLM: /v1 is public so any user's browser can use their own
-            # virtual key via an Open WebUI Direct Connection. Everything else
-            # (Admin UI, /key, /user, /team, /budget, /model, ...) is WireGuard-only.
-            "litellm" = {
-                serverName = "llm.${siteDns}";
-                enableACME = true;
-                forceSSL = true;
-                locations = {
-                    "/v1/" = {
-                        proxyPass = "http://${serverIp}:3011";
-                        proxyWebsockets = true;
-                        extraConfig = ''
-                            client_max_body_size ${nginxCaps.formClientMaxBodySize};
-                            proxy_read_timeout 3600s;
-                            proxy_send_timeout 3600s;
-                        '';
-                    };
-                    "/health" = {
-                        proxyPass = "http://${serverIp}:3011";
-                    };
-                    "/" = {
-                        proxyPass = "http://${serverIp}:3011";
-                        proxyWebsockets = true;
-                        extraConfig = ''
-                            # Admin UI + management routes: VPN and LAN only.
-                            # (A VPN client with split tunnelling reaches the
-                            # public hostname via the LAN gateway, so 192.0.2.0/24
-                            # is needed too; drop it if you only ever use the
-                            # 10.100.0.5:<port> URL.)
-                            allow 10.100.0.0/24;
-                            allow 192.0.2.0/24;
-                            deny all;
-                        '';
-                    };
-                };
-            };
             "cv" = {
                 serverName = "cv.${siteDns}";
                 enableACME = true;
@@ -253,58 +178,6 @@ in {
                     extraConfig = ''
                         client_max_body_size ${nginxCaps.formClientMaxBodySize};
                     '';
-                };
-            };
-            # Per-user Gmail MCP (services/gmail-mcp). Only the OAuth routes are
-            # exposed at the edge; LibreChat reaches /mcp directly over the "ai"
-            # network, so the MCP endpoint stays off the public hostname.
-            "gmail-mcp" = {
-                serverName = "gmail.${siteDns}";
-                enableACME = true;
-                forceSSL = true;
-                locations = {
-                    # Browser-facing OAuth: LibreChat opens /authorize and Google
-                    # redirects back to /oauth/callback. Everything else (the MCP
-                    # endpoint, token exchange, registration) stays internal.
-                    "/authorize" = {
-                        proxyPass = "http://${serverIp}:3016";
-                    };
-                    "/oauth/" = {
-                        proxyPass = "http://${serverIp}:3016";
-                    };
-                    "/healthz" = {
-                        proxyPass = "http://${serverIp}:3016";
-                    };
-                    "/" = {
-                        return = "404";
-                    };
-                };
-            };
-            "vert" = {
-                serverName = "vert.${siteDns}";
-                enableACME = true;
-                forceSSL = true;
-                locations = {
-                    "/api/" = {
-                        proxyPass = "http://${serverIp}:24153";
-                        proxyWebsockets = true;
-                        extraConfig = ''
-                            # Videos are uploaded whole, so do not buffer them
-                            # to disk on the edge host and do not cap the size.
-                            client_max_body_size 0;
-                            limit_req zone=vert_api burst=20 nodelay;
-                            proxy_request_buffering off;
-                            proxy_read_timeout 3600s;
-                            proxy_send_timeout 3600s;
-                        '';
-                    };
-                    "/" = {
-                        proxyPass = "http://${serverIp}:3012";
-                        extraConfig = ''
-                            # Static UI bundle, no uploads: keep the default tiny.
-                            client_max_body_size 10M;
-                        '';
-                    };
                 };
             };
         };

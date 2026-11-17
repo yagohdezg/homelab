@@ -1,7 +1,26 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, opencode-v2, llm-agents, ... }:
 
 let
     NIXOS_VERSION = "25.11";
+    opencode = opencode-v2.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+        # Upstream flake bug (anomalyco/opencode#55491): the src fileset in
+        # nix/node_modules.nix omits the repo-root script/ dir, but
+        # packages/cli/script/build.ts imports ../../../script/native-arch.
+        # script/ is not a bun workspace, so this does not change the
+        # installed node_modules tree (or its hash).
+        postPatch = (old.postPatch or "") + ''
+            cp -R ${opencode-v2.outPath}/script ./script
+        '';
+    });
+
+    user = config.users.users.azazel;
+    droid = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.droid;
+
+    # droid resolves apiKeyHelper at request time; a script keeps it working
+    # whether the helper is shelled out or exec'd directly.
+    droidApiKey = pkgs.writeShellScript "droid-openrouter-key" ''
+        exec ${pkgs.coreutils}/bin/cat /run/secrets/openrouter/api_key
+    '';
 in {
     imports = [
         ./nvidia.nix
@@ -19,6 +38,20 @@ in {
         defaultNetwork.settings.dns_enabled = true;
     };
     systemd.user.sockets.podman.enable = true;
+
+    # `nix.gc` only exposes time-based `nix-collect-garbage` flags, so an exact
+    # "present + last" policy needs the generations deleted first. `+2` keeps the
+    # two newest system generations; the following collection then drops the
+    # now-unreferenced store paths.
+    systemd.services.nix-gc-keep-two = {
+        description = "Keep the two newest system generations and garbage-collect";
+        startAt = "weekly";
+        path = [ config.nix.package ];
+        script = ''
+            nix-env -p /nix/var/nix/profiles/system --delete-generations +2
+            nix-collect-garbage
+        '';
+    };
 
     nixpkgs.config.allowUnfree = true;
     nix.settings = {
@@ -40,18 +73,26 @@ in {
 
     services.vscode-server.enable = true;
     programs.nix-ld.enable = true;
+    programs.direnv.enable = true;
     environment.systemPackages = with pkgs; [
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
         sops ssh-to-age age
-        bun nodejs opencode hcloud
-        uv python314 gh
-        python3Packages.huggingface-hub
+        gh bun nodejs hcloud python3Packages.huggingface-hub
+        opencode droid
+        uv python314
+        cargo rustc clippy rustfmt
     ];
-
+    
     sops.age.keyFile = "/etc/sops/age/keys.txt";
     sops.age.sshKeyPaths = lib.mkForce [];
     sops.secrets."wsl/hashed_password" = {
         neededForUsers = true;
+    };
+    # DROID reads this at request time via apiKeyHelper (see the custom model
+    # below), so the key never lands in the Nix store or the settings file.
+    sops.secrets."openrouter/api_key" = {
+        owner = "azazel";
+        mode = "0400";
     };
     users.users.azazel = {
         isNormalUser = true;
@@ -63,6 +104,23 @@ in {
 
     home-manager.users.azazel = {
         home.stateVersion = "${NIXOS_VERSION}";
+
+        # DROID's BYOK config. `apiKeyHelper` is resolved per request, so the
+        # sops secret stays in /run/secrets instead of being baked into the
+        # store. droid may want to rewrite this file from /settings; if that
+        # matters, move it to a writable home.activation copy.
+        home.file.".factory/settings.json".text = builtins.toJSON {
+            customModels = [
+                {
+                    model = "deepseek/deepseek-v4.1-flash-1017";
+                    displayName = "DeepSeek V4.1 Flash (OpenRouter)";
+                    baseUrl = "https://openrouter.ai/api/v1";
+                    provider = "generic-chat-completion-api";
+                    maxOutputTokens = 16384;
+                    apiKeyHelper = "${droidApiKey}";
+                }
+            ];
+        };
         programs.bash = {
             enable = true;
             initExtra = ''

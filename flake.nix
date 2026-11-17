@@ -20,9 +20,21 @@
             url = "github:mirkolenz/quadlet-nix/v1";
             inputs.nixpkgs.follows = "nixpkgs";
         };
+
+        # opencode v2. nixpkgs still ships the 1.x line, and the v2 derivation
+        # (built from the upstream flake) provides the `opencode2` binary.
+        opencode-v2 = {
+            url = "github:anomalyco/opencode/v2.0.32";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
+        # Factory's droid CLI is an unfree prebuilt binary; numtide packages
+        # and updates it daily. Keep its own nixpkgs pin so the binary cache
+        # (cache.numtide.com) can substitute it.
+        llm-agents.url = "github:numtide/llm-agents.nix";
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
@@ -71,10 +83,6 @@
                     ./modules/home-assistant.nix
                     ./modules/immich.nix
                     ./modules/open-webui.nix
-                    ./modules/librechat.nix
-                    ./modules/gmail-mcp.nix
-                    ./modules/codeinterpreter.nix
-                    ./modules/vert.nix
                     ./modules/cv.nix
                     ./modules/users.nix
                 ];
@@ -82,6 +90,7 @@
 
             local = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
+                specialArgs = { inherit opencode-v2 llm-agents; };
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule

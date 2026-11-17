@@ -224,7 +224,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "RAM % Usage",
-      "description": "",
+      "description": "Three views of the same physical RAM. \"used (kernel)\" = 1 - MemAvailable/MemTotal (the original panel). \"used excl. cache/tmpfs\" is the number htop prints (total - free - buffers - cache - reclaimable slab). The gap between the two lines is reclaimable cache plus tmpfs. \"tmpfs/shmem\" is tmpfs (e.g. mac-mini /tmp) and shared memory, which htop counts as cache. On the mac-mini this is why the kernel view reads far higher than htop: ~2 GiB of /tmp lives in RAM, not swap. Swap has its own panel below.",
       "datasource": {
         "type": "prometheus",
         "uid": "af606pou8bi0we"
@@ -238,7 +238,29 @@
           },
           "editorMode": "code",
           "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
-          "legendFormat": "{{job}}",
+          "legendFormat": "used (kernel) {{job}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af606pou8bi0we"
+          },
+          "editorMode": "code",
+          "expr": "100 * (1 - (node_memory_MemFree_bytes + node_memory_Buffers_bytes + node_memory_Cached_bytes + node_memory_SReclaimable_bytes) / node_memory_MemTotal_bytes)",
+          "legendFormat": "used excl. cache/tmpfs {{job}}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af606pou8bi0we"
+          },
+          "editorMode": "code",
+          "expr": "100 * (node_memory_Shmem_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "tmpfs/shmem {{job}}",
           "range": true
         }
       ],
@@ -301,7 +323,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -995,6 +1018,111 @@
         "viewMode": "list"
       },
       "description": "Grafana-managed alerts. Healthy rules show as Normal."
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Swap % Usage",
+      "description": "Swap in use as % of swap total. On server this is the disk swap partition; on mac-mini it is zram, so its contents are compressed and live in RAM.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "af606pou8bi0we"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "af606pou8bi0we"
+          },
+          "editorMode": "code",
+          "expr": "100 * (1 - (node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes))",
+          "legendFormat": "{{job}}",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "links": []
     }
   ],
   "preload": false,

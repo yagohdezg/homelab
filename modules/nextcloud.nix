@@ -133,7 +133,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}";
                 Network = [ "${projectName}.network" ];
-                Image = "docker.io/library/nextcloud:33.0.5";
+                Image = "docker.io/library/nextcloud:33.0.10";
                 UserNS = "keep-id:uid=33,gid=33";
                 Sysctl = [ "net.ipv4.ip_unprivileged_port_start=0" ];
                 Environment = {

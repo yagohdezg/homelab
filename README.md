@@ -32,6 +32,42 @@ openssl passwd -6
 ssh server "nixos-generate-config --show-hardware-config" > homelab/server/hardware-configuration.nix
 ```
 
+## OpenCode desktop (Windows + WSL)
+
+The `local` host runs the OpenCode server as `opencode-server` on
+`0.0.0.0:4096`, so the Windows desktop app can reach it at
+`http://127.0.0.1:4096` through WSL's localhost forwarding. Use the IPv4
+literal, not `localhost`: `localhost` may resolve to `::1`, which the WSL
+relay does not forward. The server generates its password on first start and
+keeps it in `~/.config/opencode/service-prod.json` (mode 0600). Binding to
+`0.0.0.0` is required for the forwarding; with WSL mirrored networking the
+port can also be reachable from the LAN, so keep that password enabled.
+
+1. Start WSL. The service starts with the distro; `systemctl status
+   opencode-server` should be active. To boot WSL without opening a terminal,
+   run `wsl.exe -d NixOS --exec /run/current-system/sw/bin/true` (replace
+   `NixOS` with the name from `wsl -l -v`).
+2. Install the Windows desktop app from
+   <https://opencode.ai/update/api/latest/desktop/opencode/opencode-desktop-win-x64.exe>.
+3. In WSL, run `opencode pair` and paste the printed
+   `http://127.0.0.1:4096/auth/connect/...` link into the app's server address
+   field. The link is single-use and expires after five minutes. If the app
+   asks for credentials instead, the username is `opencode` and
+   `opencode service get password` prints the password.
+4. If `127.0.0.1` does not reach WSL, use `http://<wsl-ip>:4096` with the
+   address printed by `hostname -I`.
+
+Projects live in the WSL filesystem: open them by Linux path (for example
+`/home/azazel/git/homelab`), or under `/mnt/c/...` for Windows drives. The
+desktop app does not see `C:\` paths directly.
+
+Logs and restarts:
+
+```bash
+journalctl -u opencode-server -f
+sudo systemctl restart opencode-server
+```
+
 ## Updating
 
 Running `nix flake update` can pin `nixos-apple-silicon` to a commit whose

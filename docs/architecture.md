@@ -36,8 +36,8 @@ Modules are composed per host. **A module is only active on a host if that
 host's list imports it** — grep `flake.nix` first when looking for a service.
 
 - **`server`**: `config.nix`, `homelab/server/{configuration,hardware-configuration,drives,ups}.nix`,
-  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,librechat,codeinterpreter,vert,cv,users}.nix`.
-  (`modules/minecraft.nix` is parked: no host imports it.)
+  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,cv,users}.nix`.
+  (`modules/minecraft.nix` and `modules/gmail-mcp.nix` are parked: no host imports them.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
   `modules/{site,pihole}.nix`, plus `nixos-apple-silicon` support (`modules/llm.nix`
   is parked: no host imports it).
@@ -66,14 +66,10 @@ modules/                       # reusable NixOS modules (see host import lists)
   mediaserver.nix              # *arr stack pod, jellyfin, qbittorrent (VPN-bound)
   observability.nix            # prometheus + grafana + node/nut/podman exporters
   home-assistant.nix           # home-assistant + frigate + mosquitto
-  open-webui.nix               # Open WebUI + LiteLLM + SearXNG + Open Terminal (server)
-  librechat.nix                # LibreChat + MongoDB + ClickHouse admin panel (server);
-                               # libre.<dns> and admin.libre.<dns> point here
-  codeinterpreter.nix          # Code Interpreter API for LibreChat (server); internal
-                               # "ai" network only, no published port
-  vert.nix                     # VERT file-conversion UI + vertd (server); builds
-                               # upstream's Containerfile from upstream main
+  open-webui.nix               # Open WebUI + SearXNG + Open Terminal (server)
+  immich.nix                   # Immich photos + postgres + redis + ML (server)
   cv.nix                       # Reactive Resume + postgres (server); cv.<dns>
+  gmail-mcp.nix                # Gmail MCP server (currently NOT imported)
   llm.nix                      # llama.cpp llama-server (mac-mini)
   minecraft.nix                # NeoForge server (currently NOT imported)
 
@@ -125,7 +121,7 @@ Key values: `user=server`, `userUid=1000`, `aiUser=ai`, `aiUid=1001`, `timezone`
   - Every container runs as the **service user of its trust domain**, from
     `config.homelab.stacks` (`modules/users.nix`): `svc-media` 1100, `svc-cloud`
     1101, `svc-photos` 1102, `svc-finance` 1103, `svc-obs` 1104, `svc-home`
-    1105, `svc-vert` 1106, and `ai` 1001. Rootless podman maps container root to
+    1105, and `ai` 1001. Rootless podman maps container root to
     the host user running podman, so a container escape lands in that domain
     only, and each domain owns its data directories (`0750`). `server` (uid
     1000) is an interactive admin and runs no containers.
@@ -158,8 +154,8 @@ source of truth.
 | finance | `svc-finance` | 1103 | 983 | 600000-665535 | 9886 |
 | observability | `svc-obs` | 1104 | 980 | 700000-765535 | 9887 |
 | home | `svc-home` | 1105 | 982 | 800000-865535 | 9888 |
-| vert | `svc-vert` | 1106 | 978 | 900000-965535 | 9889 |
 | cv | `svc-cv` | 1107 | auto | 1000000-1065535 | 9890 |
+| food | `svc-food` | 1108 | auto | 1100000-1165535 | 9891 |
 
 - The `gid` column is what NixOS happens to have picked; only the uids are pinned. A new
   domain's gid is allocated on first activation and persisted in `/var/lib/nixos/gid-map`, so
@@ -240,8 +236,7 @@ Ingress terminates on **mac-mini**, not server:
   security headers, and proxies each `*.example.com` vhost to the server's
   WireGuard address `10.100.0.5` (e.g. `watch.*`→server:2000, `requests.*`→2002,
   `nextcloud.*`→3000, `ha.*`→5004, `office.*`→3001, `finance.*`→4000,
-  `chat.*`→3010, `libre.*`→3013, `llm.*`→3011, `vert.*`→3012 with
-  `/api/`→24153, `cv.*`→3014, `admin.libre.*`→3015). Those
+  `chat.*`→3010, `cv.*`→3014, `food.*`→3016). Those
   origin ports are firewall-scoped to the `wg-hub` interface, so they are not
   reachable from the LAN.
 - **`dns-update`** (`scripts/dns_update.py`, sops-templated) polls the public
@@ -290,18 +285,12 @@ Ingress terminates on **mac-mini**, not server:
 | onlyoffice | server | 3001 | nextcloud.nix |
 | finance (Sure) web / db | server | 4000 / 4001 | finance.nix |
 | open-webui | server | 3010 | open-webui.nix |
-| librechat + mongo | server | 3013 | librechat.nix |
-| librechat admin panel | server | 3015 | librechat.nix |
-| code interpreter (codeapi) | server | internal | codeinterpreter.nix |
-| litellm + postgres | server | 3011 | open-webui.nix |
 | searxng (web search) | server | internal | open-webui.nix |
 | open-terminal (sandbox) | server | internal | open-webui.nix |
 | ai-redis (Open WebUI sessions/cache) | server | internal | open-webui.nix |
 | jellyfin..cross-seed pod | server | 2000–2008 | mediaserver.nix |
 | qbittorrent | server | 8080 | mediaserver.nix |
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
-| vert (web UI) | server | 3012 | vert.nix |
-| vertd (video conversion API) | server | 24153 | vert.nix |
 | reactive-resume (cv) + postgres | server | 3014 | cv.nix |
 | pi-hole FTL DNS | mac-mini | 53/tcp+udp (wg0) | pihole.nix |
 | pi-hole dashboard/API | mac-mini | 3080 (wg0) | pihole.nix |

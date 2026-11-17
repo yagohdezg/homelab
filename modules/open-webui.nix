@@ -13,10 +13,6 @@ let
 
     dataDir = "${cfg.paths.data.hot}/${projectName}";
 
-    litellmName = "litellm";
-    litellmDir = "${cfg.paths.data.hot}/litellm";
-    litellmDbDir = "${litellmDir}/db";
-
     # Shared internal network: Open WebUI reaches SearXNG (web search) and
     # Open Terminal (code/execution sandbox) by DNS alias. Nothing published.
     aiNet = "ai";
@@ -42,7 +38,7 @@ let
     # resolver (same as immich) so OpenRouter hostnames resolve.
     dns = "10.64.0.1";
 in {
-    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3010 3011 ];
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3010 ];
 
     # Dedicated user/group for the AI stack. Private primary group so it is NOT
     # in `users` and cannot read group-owned files of other services.
@@ -60,14 +56,11 @@ in {
 
     # No systemd-tmpfiles here: the AI data dirs are created by hand (owned by
     # `ai`). See the deploy notes; tmpfiles also refuses cross-owner parent
-    # transitions like /var/lib/podman/data (server) -> .../litellm (ai).
+    # transitions like /var/lib/podman/data (server) -> .../open-webui (ai).
 
     sops.secrets."${projectName}/secret_key" = {};
     sops.secrets."${projectName}/admin_password" = {};
 
-    sops.secrets."litellm/master_key" = {};
-    sops.secrets."litellm/salt_key" = {};
-    sops.secrets."litellm/postgres_password" = {};
     sops.secrets."open-terminal/api_key" = {};
     sops.secrets."searxng/secret_key" = {};
 
@@ -111,7 +104,7 @@ in {
                 ENABLE_SIGNUP=false
                 DEFAULT_USER_ROLE=pending
                 # Let each user add their own OpenAI-compatible connection
-                # (LiteLLM) with their own key: Settings > Connections.
+                # (OpenRouter, OpenAI, ...) with their own key: Settings > Connections.
                 ENABLE_DIRECT_CONNECTIONS=true
                 # No local Ollama on this host; avoid a dead connection.
                 ENABLE_OLLAMA_API=false
@@ -148,49 +141,6 @@ in {
         owner = cfg.aiUser;
     };
 
-    sops.templates."litellm-db.env" = {
-        content = builtins.replaceStrings
-            [ "@postgresPassword@" ]
-            [ config.sops.placeholder."litellm/postgres_password" ]
-            ''
-                POSTGRES_PASSWORD=@postgresPassword@
-            '';
-        mode = "0400";
-        owner = cfg.aiUser;
-    };
-
-    sops.templates."litellm.env" = {
-        content = builtins.replaceStrings
-            [
-                "@masterKey@"
-                "@saltKey@"
-                "@siteDns@"
-                # No trailing @: the literal @ before the host below is the
-                # userinfo separator and must survive placeholder substitution.
-                "@dbPassword"
-            ]
-            [
-                config.sops.placeholder."litellm/master_key"
-                config.sops.placeholder."litellm/salt_key"
-                cfg.dns
-                config.sops.placeholder."litellm/postgres_password"
-            ]
-            ''
-                LITELLM_MASTER_KEY=@masterKey@
-                LITELLM_SALT_KEY=@saltKey@
-                DATABASE_URL=postgresql://litellm:@dbPassword@db:5432/litellm
-                # Manage providers/models from the Admin UI instead of a config file.
-                STORE_MODEL_IN_DB=True
-                # Direct Connections call this from the browser on chat.<dns>.
-                # LibreChat talks to LiteLLM server-to-server, so it needs no
-                # CORS origin here.
-                LITELLM_CORS_ORIGINS=https://chat.@siteDns@
-                PROXY_BASE_URL=https://llm.@siteDns@
-            '';
-        mode = "0400";
-        owner = cfg.aiUser;
-    };
-
     sops.templates."open-terminal.env" = {
         content = builtins.replaceStrings
             [ "@apiKey@" ]
@@ -215,7 +165,6 @@ in {
     };
 
     virtualisation.quadlet.networks = {
-        ${litellmName} = { uid = cfg.aiUid; };
         ${aiNet} = { uid = cfg.aiUid; };
     };
 
@@ -235,41 +184,6 @@ in {
             unitConfig = {
                 Wants = [ "${aiNet}-redis.service" ];
                 After = [ "${aiNet}-redis.service" ];
-            };
-            serviceConfig.Restart = "always";
-        };
-
-        "${litellmName}-db" = {
-            uid = cfg.aiUid;
-            containerConfig = {
-                ContainerName = "${litellmName}-db";
-                Network = [ "${litellmName}.network" ];
-                NetworkAlias = [ "db" ];
-                Image = "docker.io/library/postgres:16";
-                Environment = {
-                    POSTGRES_USER = litellmName;
-                    POSTGRES_DB = litellmName;
-                };
-                EnvironmentFile = [ config.sops.templates."litellm-db.env".path ];
-                Volume = [ "${litellmDbDir}:/var/lib/postgresql/data" ];
-            };
-            serviceConfig.Restart = "always";
-        };
-
-        ${litellmName} = {
-            uid = cfg.aiUid;
-            containerConfig = {
-                ContainerName = litellmName;
-                Network = [ "${litellmName}.network" ];
-                Image = "ghcr.io/berriai/litellm:main-stable";
-                DNS = dns;
-                Environment = { TZ = cfg.timezone; };
-                EnvironmentFile = [ config.sops.templates."litellm.env".path ];
-                PublishPort = [ "3011:4000" ];
-            };
-            unitConfig = {
-                Requires = [ "${litellmName}-db.service" ];
-                After = [ "${litellmName}-db.service" ];
             };
             serviceConfig.Restart = "always";
         };

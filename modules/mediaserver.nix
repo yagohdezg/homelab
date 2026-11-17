@@ -23,6 +23,9 @@ in {
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
+    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
     sops.secrets."cross-seed/sonarr_api_key" = {};
     sops.secrets."cross-seed/sonarr_anime_api_key" = {};
     sops.secrets."cross-seed/radarr_api_key" = {};
@@ -101,6 +104,9 @@ in {
             PROWLARR_API_KEY=${config.sops.placeholder."prowlarr/api_key"}
             QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
             QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
             REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
@@ -221,7 +227,7 @@ in {
                 ContainerName = "jellyfin";
                 Pod = [ "${projectName}.pod" ];
                 User = "1000";
-                Image = "docker.io/jellyfin/jellyfin:12.0";
+                Image = "docker.io/jellyfin/jellyfin:12.2";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 Environment = { JELLYFIN_PublishedServerUrl = "http://localhost:8096"; };
                 Volume = [
