@@ -84,6 +84,23 @@ If the user asks for the value of a secret, ask for approval first, and offer a
 non-secret alternative (for example changing a `config.homelab.*` value, adding a
 `sops.secrets` entry, or using `config.sops.placeholder.*`).
 
+## Command recommendations
+
+When handing the user commands to run on a host, account for these:
+
+- Hosts have **no passwordless root sudo** — `sudo -n -l` itself prompts. Never
+  ask for the password; print a copy-paste block instead. On `server`, NOPASSWD is
+  scoped with `runAs` to the stack users (`homelab/server/configuration.nix`), so
+  `sudo -u svc-<stack> ...` runs unprompted while `sudo <anything as root>` still
+  asks.
+- `sudo -u svc-<stack>` (or `sudo -u ai`) **fails from a home directory**:
+  `/home/<user>` is `0700` and stack users are in their own group only, so sudo
+  dies with `cannot chdir to /home/<user>: Permission denied` before running
+  anything. Start such blocks with `cd /tmp` and use absolute paths in redirects
+  (the redirect runs in the invoking shell, not the container).
+- `server` has no SSH alias pointing at itself. If the session is already on that
+  host, omit the `ssh server` step — otherwise it fails to resolve.
+
 ## Standing repo rules
 
 - Do not commit or push unless the user asks. `local/`, `config/*`, and `scripts/*`

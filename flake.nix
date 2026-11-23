@@ -84,6 +84,7 @@
                     ./modules/immich.nix
                     ./modules/open-webui.nix
                     ./modules/cv.nix
+                    ./modules/food.nix
                     ./modules/users.nix
                 ];
             };

@@ -72,8 +72,15 @@
         openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
-    # No passwordless sudo: deploys pass --elevate=sudo --ask-elevate-password so
-    # the remote sudo can prompt.
+    # Passwordless sudo is scoped to the quadlet service users so tooling can
+    # reach their rootless podman sockets. Root-level sudo still prompts: the
+    # age identity and every sops secret sit behind it, and deploys pass
+    # --elevate=sudo --ask-elevate-password for that reason.
+    security.sudo.extraRules = map (runAs: {
+        users = [ "server" ];
+        inherit runAs;
+        commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
+    }) ([ config.homelab.aiUser ] ++ lib.mapAttrsToList (_: s: s.user) config.homelab.stacks);
 
     boot.blacklistedKernelModules = [ "xe" ];
     boot.kernelModules = [ "i915" ];

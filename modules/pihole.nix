@@ -8,6 +8,16 @@ let
     dnsPort = 53;
     webPort = cfg.services.pihole.webPort;
 in {
+    # nixpkgs 1a08097 (mac-mini's Asahi pin) renders /etc/pihole/versions from
+    # `piholePackage.src.src.tag`, but pihole there exposes `src` flat; upstream
+    # fixed the module to `.src.tag` in a later rev. This shape satisfies both,
+    # so it stays harmless once the Asahi pin moves past the fix.
+    services.pihole-ftl.piholePackage = pkgs.pihole.overrideAttrs (old: {
+        passthru = old.passthru // {
+            src = { tag = "v${old.version}"; src = { tag = "v${old.version}"; }; };
+        };
+    });
+
     services.pihole-ftl = {
         enable = true;
 

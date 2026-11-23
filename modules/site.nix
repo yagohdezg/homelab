@@ -35,7 +35,7 @@ in {
         serviceConfig = {
             Type = "simple";
             User = "server";
-            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} cv.${siteDns}";
+            ExecStart = "${pkgs.uv}/bin/uv run --with requests --no-project ${config.sops.templates."dns_update.py".path} ${siteDns} finance.${siteDns} office.${siteDns} watch.${siteDns} requests.${siteDns} nextcloud.${siteDns} ha.${siteDns} photos.${siteDns} chat.${siteDns} cv.${siteDns} food.${siteDns}";
         };
         wantedBy = [ "multi-user.target" ];
     };
@@ -175,6 +175,17 @@ in {
                 locations."/" = {
                     proxyPass = "http://${serverIp}:3014";
                     proxyWebsockets = true;
+                    extraConfig = ''
+                        client_max_body_size ${nginxCaps.formClientMaxBodySize};
+                    '';
+                };
+            };
+            "food" = {
+                serverName = "food.${siteDns}";
+                enableACME = true;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://${serverIp}:3016";
                     extraConfig = ''
                         client_max_body_size ${nginxCaps.formClientMaxBodySize};
                     '';

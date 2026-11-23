@@ -74,7 +74,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}-web";
                 Network = [ "${projectName}.network" ];
-                Image = "ghcr.io/we-promise/sure:stable";
+                Image = "ghcr.io/we-promise/sure:latest";
                 Environment = railsEnv;
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [ "${cfg.paths.data.hot}/finance:/rails/storage" ];
@@ -92,7 +92,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}-worker";
                 Network = [ "${projectName}.network" ];
-                Image = "ghcr.io/we-promise/sure:stable";
+                Image = "ghcr.io/we-promise/sure:latest";
                 Exec = "bundle exec sidekiq";
                 Environment = railsEnv;
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];

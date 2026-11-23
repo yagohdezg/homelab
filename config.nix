@@ -29,6 +29,7 @@
             obs = { user = "svc-obs"; uid = 1104; subidStart = 700000; exporterPort = 9887; };
             home = { user = "svc-home"; uid = 1105; subidStart = 800000; exporterPort = 9888; };
             cv = { user = "svc-cv"; uid = 1107; subidStart = 1000000; exporterPort = 9890; };
+            food = { user = "svc-food"; uid = 1108; subidStart = 1100000; exporterPort = 9891; };
         };
         timezone = "Europe/Madrid";
 
@@ -145,6 +146,12 @@
                 # disableSignups once the first account exists.
                 port = 3014;
                 disableSignups = false;
+            };
+            food = {
+                # Tandoor Recipes: proxied by nginx as food.<dns>. Flip
+                # enableSignup once the first account exists.
+                port = 3016;
+                enableSignup = true;
             };
             observability = {
                 retention = "365d";

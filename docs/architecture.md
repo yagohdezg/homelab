@@ -36,7 +36,7 @@ Modules are composed per host. **A module is only active on a host if that
 host's list imports it** — grep `flake.nix` first when looking for a service.
 
 - **`server`**: `config.nix`, `homelab/server/{configuration,hardware-configuration,drives,ups}.nix`,
-  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,cv,users}.nix`.
+  `modules/{storage,wireguard,mullvad,nextcloud,finance,mediaserver,observability,home-assistant,immich,open-webui,cv,food,users}.nix`.
   (`modules/minecraft.nix` and `modules/gmail-mcp.nix` are parked: no host imports them.)
 - **`mac-mini`**: `config.nix`, `homelab/mac-mini/{configuration,hardware-configuration}.nix`,
   `modules/{site,pihole}.nix`, plus `nixos-apple-silicon` support (`modules/llm.nix`
@@ -69,6 +69,7 @@ modules/                       # reusable NixOS modules (see host import lists)
   open-webui.nix               # Open WebUI + SearXNG + Open Terminal (server)
   immich.nix                   # Immich photos + postgres + redis + ML (server)
   cv.nix                       # Reactive Resume + postgres (server); cv.<dns>
+  food.nix                     # Tandoor Recipes + postgres (server); food.<dns>
   gmail-mcp.nix                # Gmail MCP server (currently NOT imported)
   llm.nix                      # llama.cpp llama-server (mac-mini)
   minecraft.nix                # NeoForge server (currently NOT imported)
@@ -292,6 +293,7 @@ Ingress terminates on **mac-mini**, not server:
 | qbittorrent | server | 8080 | mediaserver.nix |
 | home-assistant / frigate / mqtt | server | 5004 / 5001-5003 / 5005 | home-assistant.nix |
 | reactive-resume (cv) + postgres | server | 3014 | cv.nix |
+| tandoor (food) + postgres | server | 3016 | food.nix |
 | pi-hole FTL DNS | mac-mini | 53/tcp+udp (wg0) | pihole.nix |
 | pi-hole dashboard/API | mac-mini | 3080 (wg0) | pihole.nix |
 | grafana | server | 3030 (not 3000 — nextcloud) | observability.nix |
