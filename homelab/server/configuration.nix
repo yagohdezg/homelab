@@ -52,7 +52,7 @@
     };
 
     environment.systemPackages = with pkgs; [
-        jq vim git wget tree htop tmux unzip ffmpeg-full
+        jq duckdb vim git wget tree htop tmux unzip ffmpeg-full
         podman podman-compose
         rclone restic
         yt-dlp speedtest-cli
