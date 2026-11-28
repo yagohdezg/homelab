@@ -1,4 +1,6 @@
 .opencode/
+# Generated per-machine by local/agents/default.nix (absolute paths).
+.mcp.json
 
 # audit.md
 **/*.env

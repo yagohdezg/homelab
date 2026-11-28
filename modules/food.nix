@@ -59,7 +59,7 @@ in {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "${projectName}-db" ];
-                Image = "docker.io/library/postgres:16-alpine";
+                Image = "docker.io/library/postgres:18-alpine";
                 Environment = {
                     TZ = cfg.timezone;
                     POSTGRES_USER = "tandoor";

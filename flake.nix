@@ -23,18 +23,25 @@
 
         # opencode v2. nixpkgs still ships the 1.x line, and the v2 derivation
         # (built from the upstream flake) provides the `opencode2` binary.
+        #
+        # Keep this input's own nixpkgs pin (no `follows`): the flake's
+        # node_modules fixed-output hash and its bun patches are generated
+        # against the bun/node it pins. Following nixpkgs moves bun and the hash
+        # no longer matches, so the build fails.
         opencode-v2 = {
             url = "github:anomalyco/opencode/v2.0.32";
-            inputs.nixpkgs.follows = "nixpkgs";
         };
 
         # Factory's droid CLI is an unfree prebuilt binary; numtide packages
         # and updates it daily. Keep its own nixpkgs pin so the binary cache
         # (cache.numtide.com) can substitute it.
         llm-agents.url = "github:numtide/llm-agents.nix";
+
+        # Third-party agent skills, linked by local/agents/default.nix.
+        rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
@@ -78,6 +85,8 @@
                     ./modules/nextcloud.nix
                     ./modules/finance.nix
                     ./modules/mediaserver.nix
+                    ./modules/storage-inventory.nix
+                    ./modules/postgres-guard.nix
                     ./homelab/server/ups.nix
                     ./modules/observability.nix
                     ./modules/home-assistant.nix
@@ -91,7 +100,10 @@
 
             local = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
-                specialArgs = { inherit opencode-v2 llm-agents; };
+                specialArgs = {
+                    inherit opencode-v2 llm-agents;
+                    skillSources = { inherit rust-skills; };
+                };
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule

@@ -1,4 +1,4 @@
-{ config, lib, pkgs, opencode-v2, llm-agents, ... }:
+{ config, lib, pkgs, opencode-v2, llm-agents, skillSources, ... }:
 
 let
     NIXOS_VERSION = "25.11";
@@ -15,6 +15,7 @@ let
 
     user = config.users.users.azazel;
     droid = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.droid;
+    claude-code = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
 
     # droid resolves apiKeyHelper at request time; a script keeps it working
     # whether the helper is shelled out or exec'd directly.
@@ -75,12 +76,12 @@ in {
     programs.nix-ld.enable = true;
     programs.direnv.enable = true;
     environment.systemPackages = with pkgs; [
-        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl
+        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl duckdb
         sops ssh-to-age age
-        gh bun nodejs hcloud python3Packages.huggingface-hub
-        opencode droid
+        gh bun nodejs hcloud awscli2 python3Packages.huggingface-hub
+        opencode droid claude-code
         uv python314
-        cargo rustc clippy rustfmt
+        cargo rustc clippy rustfmt gcc pkg-config just
     ];
     
     sops.age.keyFile = "/etc/sops/age/keys.txt";
@@ -94,6 +95,12 @@ in {
         owner = "azazel";
         mode = "0400";
     };
+    # qBittorrent Web API key for ~/git/tests/torrents/torrents.py, exported
+    # as QB_API_KEY by the bash initExtra below.
+    sops.secrets."qbit/apikey" = {
+        owner = "azazel";
+        mode = "0400";
+    };
     users.users.azazel = {
         isNormalUser = true;
         extraGroups = [ "wheel" "audio" "podman" ];
@@ -101,8 +108,10 @@ in {
     };
 
     home-manager.backupFileExtension = "backup";
+    home-manager.extraSpecialArgs = { inherit skillSources; };
 
     home-manager.users.azazel = {
+        imports = [ ./agents ];
         home.stateVersion = "${NIXOS_VERSION}";
 
         # DROID's BYOK config. `apiKeyHelper` is resolved per request, so the
@@ -123,7 +132,17 @@ in {
         };
         programs.bash = {
             enable = true;
+            # 1M-line cap on disk; the in-memory window stays at 100k so each
+            # shell start doesn't parse the whole file.
+            historySize = 100000;
+            historyFileSize = 1000000;
+            historyControl = [ "ignoredups" ];
             initExtra = ''
+                # Flush every command immediately, so a SIGKILLed shell or a
+                # WSL teardown loses nothing; histappend keeps it duplicate-free.
+                PROMPT_COMMAND="history -a''${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+                HISTTIMEFORMAT='%F %T '
+
                 # Color CLI and add git support
                 NO_FORMAT="\[\033[0m\]"
                 PINK="\[\e[38;5;197m\]"
@@ -144,6 +163,14 @@ in {
                 # Add your custom bash aliases and settings
                 export EDITOR=vim
                 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+                # Helper scripts kept in ~/scripts (excel_remove_password, ...)
+                case ":$PATH:" in
+                    *":$HOME/scripts:"*) ;;
+                    *) export PATH="$HOME/scripts:$PATH" ;;
+                esac
+                if [ -r ${config.sops.secrets."qbit/apikey".path} ]; then
+                    export QB_API_KEY="$(< ${config.sops.secrets."qbit/apikey".path})"
+                fi
                 export SOPS_AGE_KEY="$(nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519" 2>/dev/null)"
 
                 alias la="ls -la"
