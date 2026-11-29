@@ -16,6 +16,7 @@ let
     user = config.users.users.azazel;
     droid = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.droid;
     claude-code = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+    antigravity-cli = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
 
     # droid resolves apiKeyHelper at request time; a script keeps it working
     # whether the helper is shelled out or exec'd directly.
@@ -79,7 +80,7 @@ in {
         jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl duckdb
         sops ssh-to-age age
         gh bun nodejs hcloud awscli2 python3Packages.huggingface-hub
-        opencode droid claude-code
+        opencode droid claude-code antigravity-cli
         uv python314
         cargo rustc clippy rustfmt gcc pkg-config just
     ];
