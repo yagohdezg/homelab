@@ -10,3 +10,5 @@
 # config/frigate.yml
 # config/mosquitto.conf
 # scripts/mullvad-conf.sh
+result
+result-*
