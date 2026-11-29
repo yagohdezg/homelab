@@ -1,7 +1,5 @@
 { config, lib, pkgs, ... }:
 
-# One non-login service user per trust domain, each with its own rootless
-# podman and a non-overlapping subid range (see config.homelab.stacks).
 let
     cfg = config.homelab;
 
@@ -11,8 +9,6 @@ let
         group = stack.user;
         home = "/var/lib/${stack.user}";
         createHome = true;
-        # The rootless user manager must exist at boot, otherwise the quadlet
-        # units of this user are never started.
         linger = true;
         subUidRanges = [ { startUid = stack.subidStart; count = 65536; } ];
         subGidRanges = [ { startGid = stack.subidStart; count = 65536; } ];

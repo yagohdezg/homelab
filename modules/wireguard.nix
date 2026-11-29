@@ -5,8 +5,6 @@ let
 in {
     sops.secrets."wireguard/server_private_key" = {};
 
-    # All DNS is forced through Mullvad's DoT resolver, which cannot resolve LAN
-    # names, so pin the WireGuard endpoint name locally.
     networking.hosts."${cfg.hosts.mac-mini.ip}" = [ "mac-mini" ];
 
     networking.wireguard.interfaces.wg-hub = {

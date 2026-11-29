@@ -5,8 +5,6 @@ let
     stack = cfg.stacks.cloud;
     projectName = "nextcloud";
 
-    # tmpfiles silently skips paths whose parent has another owner, so the DB
-    # dump lives under the server-owned ${data.hot} root, not inside nextcloud/.
     dumpsDir = "${cfg.paths.data.hot}/nextcloud-dumps";
 in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = (pkgs.lib.range 3000 3001);
@@ -16,16 +14,11 @@ in {
     sops.secrets."${projectName}/mysql_root_password" = {};
     sops.secrets."${projectName}/admin_password" = {};
 
-    # Restic repo password for the offsite backup (mirrors the immich job).
     sops.secrets."${projectName}/restic_password" = {
         owner = stack.user;
         mode = "0400";
     };
 
-    # rclone remote for the offsite gdrive repository. sops-nix sets one owner
-    # per rendered file, so render a per-domain copy; restic points
-    # RCLONE_CONFIG at it because rclone defaults to $HOME/.config/rclone,
-    # which moved with the service-user migration.
     sops.secrets."rclone/gdrive_nextcloud" = {};
     sops.templates."rclone-${stack.user}.conf" = {
         content = config.sops.placeholder."rclone/gdrive_nextcloud";
@@ -33,14 +26,10 @@ in {
         owner = stack.user;
     };
 
-    # The consistent DB dump written by backupPrepareCommand is owner-only
-    # because it contains the whole database.
     systemd.tmpfiles.rules = [
         "d ${dumpsDir} 0700 ${stack.user} ${stack.user} -"
     ];
 
-    # All secret environment values are rendered into one env file that podman
-    # reads via EnvironmentFile=. Nothing secret is embedded in the unit.
     sops.templates."${projectName}.env" = {
         content = builtins.replaceStrings
             [
@@ -75,8 +64,6 @@ in {
     };
 
     virtualisation.quadlet.networks.${projectName} = {
-        # must share the containers' scope (rootless), else the user generator
-        # cannot resolve `nextcloud.network`
         uid = stack.uid;
     };
 
@@ -86,7 +73,6 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
-                # keep the old compose service name resolvable: config.php uses "db"
                 NetworkAlias = [ "db" ];
                 Image = "docker.io/library/mariadb:11.7.2";
                 Environment = {
@@ -195,7 +181,6 @@ in {
                 "-vv"
             ];
 
-            # Snapshot retention: without this the repo would grow without bound.
             pruneOpts = [
                 "--keep-daily ${toString cfg.backup.nextcloud.retention.daily}"
                 "--keep-weekly ${toString cfg.backup.nextcloud.retention.weekly}"
@@ -208,8 +193,6 @@ in {
         };
     };
 
-    # rclone defaults to $HOME/.config/rclone/rclone.conf; the service-user
-    # migration moved the home, so point both units at the rendered config.
     systemd.services."restic-backups-${projectName}".environment.RCLONE_CONFIG =
         config.sops.templates."rclone-${stack.user}.conf".path;
 
@@ -246,10 +229,44 @@ in {
         '';
     };
 
+    systemd.services."nextcloud-cron" = {
+        description = "Nextcloud background cron job";
+        serviceConfig = {
+            Type = "oneshot";
+            User = stack.user;
+            WorkingDirectory = "/tmp";
+            Environment = "XDG_RUNTIME_DIR=/run/user/${toString stack.uid}";
+        };
+        script = ''
+            set -euo pipefail
+            podman="${config.virtualisation.podman.package}/bin/podman"
+            if ! "$podman" container exists ${projectName}; then
+                echo "${projectName} container not running; skipping cron tick" >&2
+                exit 0
+            fi
+            marker="/run/user/${toString stack.uid}/nextcloud-tuned"
+            if [ ! -f "$marker" ]; then
+                "$podman" exec -u www-data ${projectName} php occ background:cron
+                "$podman" exec -u www-data ${projectName} php occ config:system:set memcache.distributed --value='\OC\Memcache\Redis'
+                touch "$marker"
+            fi
+            exec "$podman" exec -u www-data ${projectName} php -f /var/www/html/cron.php
+        '';
+    };
+
+    systemd.timers."nextcloud-cron" = {
+        description = "Run Nextcloud background jobs every 5 minutes";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnBootSec = "2min";
+            OnUnitActiveSec = "5min";
+        };
+    };
+
     systemd.timers."restic-pipeline-nextcloud" = {
         wantedBy = [ "timers.target" ];
         timerConfig = {
-            OnCalendar = "daily";
+            OnCalendar = "*-*-* 00:30:00";
             Persistent = true;
         };
     };

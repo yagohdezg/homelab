@@ -66,20 +66,14 @@ ACCESS_TOKEN_TTL = 3600
 REFRESH_TOKEN_TTL = 30 * 24 * 3600
 MCP_PATH = "/mcp"
 
-# Gmail caps a message at 25 MB; leave room for base64 expansion.
 MAX_ATTACHMENT_BYTES = 18 * 1024 * 1024
 
 mcp = FastMCP("gmail")
-
-
-# --- storage ---------------------------------------------------------------
-
 
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     return conn
-
 
 def init_db() -> None:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
@@ -130,10 +124,8 @@ def init_db() -> None:
         )
         conn.commit()
 
-
 def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
 
 def save_client(client_id: str, client_secret: str, redirect_uris: list[str]) -> None:
     with closing(_connect()) as conn:
@@ -142,7 +134,6 @@ def save_client(client_id: str, client_secret: str, redirect_uris: list[str]) ->
             (client_id, client_secret, json.dumps(redirect_uris), time.time()),
         )
         conn.commit()
-
 
 def get_client(client_id: str) -> dict | None:
     with closing(_connect()) as conn:
@@ -155,7 +146,6 @@ def get_client(client_id: str) -> dict | None:
         "redirect_uris": json.loads(row["redirect_uris"]),
     }
 
-
 def save_txn(txn_id: str, payload: dict) -> None:
     with closing(_connect()) as conn:
         conn.execute(
@@ -163,7 +153,6 @@ def save_txn(txn_id: str, payload: dict) -> None:
             (txn_id, json.dumps(payload), time.time()),
         )
         conn.commit()
-
 
 def consume_txn(txn_id: str) -> dict | None:
     if not txn_id:
@@ -176,7 +165,6 @@ def consume_txn(txn_id: str) -> dict | None:
         return None
     return json.loads(row["payload"])
 
-
 def create_link(email: str | None, refresh_token: str) -> str:
     link_id = secrets.token_urlsafe(24)
     with closing(_connect()) as conn:
@@ -187,12 +175,10 @@ def create_link(email: str | None, refresh_token: str) -> str:
         conn.commit()
     return link_id
 
-
 def get_link(link_id: str) -> dict | None:
     with closing(_connect()) as conn:
         row = conn.execute("SELECT email, refresh_token FROM links WHERE link_id = ?", (link_id,)).fetchone()
     return dict(row) if row else None
-
 
 def save_code(code: str, link_id: str, client_id: str, redirect_uri: str, code_challenge: str, scope: str) -> None:
     with closing(_connect()) as conn:
@@ -202,7 +188,6 @@ def save_code(code: str, link_id: str, client_id: str, redirect_uri: str, code_c
             (_hash(code), link_id, client_id, redirect_uri, code_challenge, scope, time.time() + AUTH_CODE_TTL),
         )
         conn.commit()
-
 
 def consume_code(code: str) -> dict | None:
     if not code:
@@ -215,7 +200,6 @@ def consume_code(code: str) -> dict | None:
         return None
     return dict(row)
 
-
 def save_access_token(token: str, link_id: str, client_id: str, scope: str) -> None:
     with closing(_connect()) as conn:
         conn.execute(
@@ -223,7 +207,6 @@ def save_access_token(token: str, link_id: str, client_id: str, scope: str) -> N
             (_hash(token), link_id, client_id, scope, time.time() + ACCESS_TOKEN_TTL),
         )
         conn.commit()
-
 
 def get_access_token(token: str) -> dict | None:
     if not token:
@@ -234,7 +217,6 @@ def get_access_token(token: str) -> dict | None:
         return None
     return dict(row)
 
-
 def save_refresh_token(token: str, link_id: str, client_id: str, scope: str) -> None:
     with closing(_connect()) as conn:
         conn.execute(
@@ -242,7 +224,6 @@ def save_refresh_token(token: str, link_id: str, client_id: str, scope: str) -> 
             (_hash(token), link_id, client_id, scope, time.time() + REFRESH_TOKEN_TTL),
         )
         conn.commit()
-
 
 def get_refresh_token(token: str) -> dict | None:
     if not token:
@@ -253,20 +234,14 @@ def get_refresh_token(token: str) -> dict | None:
         return None
     return dict(row)
 
-
-# --- request helpers -------------------------------------------------------
-
-
 def _base_url(request: Request) -> str:
     return str(request.base_url).rstrip("/")
-
 
 def _bearer(request: Request) -> str | None:
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
         return header[7:].strip()
     return None
-
 
 def _caller_link_id() -> str:
     request = get_http_request()
@@ -279,14 +254,12 @@ def _caller_link_id() -> str:
         )
     return row["link_id"]
 
-
 def _pkce_ok(verifier: str, challenge: str) -> bool:
     if not verifier or not challenge:
         return False
     digest = hashlib.sha256(verifier.encode()).digest()
     expected = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
     return hmac.compare_digest(expected, challenge)
-
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
     """Reject unauthenticated requests to the MCP endpoint with a 401 challenge."""
@@ -308,10 +281,6 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
                 )
         return await call_next(request)
 
-
-# --- Gmail helpers ---------------------------------------------------------
-
-
 def _credentials(link_id: str) -> Credentials:
     link = get_link(link_id)
     if link is None:
@@ -327,18 +296,14 @@ def _credentials(link_id: str) -> Credentials:
     creds.refresh(GoogleAuthRequest())
     return creds
 
-
 def _gmail(link_id: str):
     return build("gmail", "v1", credentials=_credentials(link_id), cache_discovery=False)
-
 
 def _decode(data: str) -> str:
     return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)).decode("utf-8", "replace")
 
-
 def _headers(payload: dict) -> dict[str, str]:
     return {h["name"]: h["value"] for h in payload.get("headers", [])}
-
 
 def _body_text(payload: dict) -> str:
     if payload.get("body", {}).get("data"):
@@ -352,7 +317,6 @@ def _body_text(payload: dict) -> str:
         if text:
             return text
     return ""
-
 
 def _message_line(service, message_id: str) -> str:
     msg = (
@@ -372,13 +336,11 @@ def _message_line(service, message_id: str) -> str:
         f"{h.get('Subject', '')}"
     )
 
-
 def _status(link_id: str) -> str:
     link = get_link(link_id)
     if link is None:
         return "Gmail is not linked. Reconnect the integration."
     return f"Gmail is connected as {link['email'] or 'the linked account'}."
-
 
 def _search(link_id: str, query: str, max_results: int) -> str:
     service = _gmail(link_id)
@@ -388,7 +350,6 @@ def _search(link_id: str, query: str, max_results: int) -> str:
     if not ids:
         return "No messages matched that query."
     return "\n".join(_message_line(service, mid) for mid in ids)
-
 
 def _get_message(link_id: str, message_id: str) -> str:
     message = (
@@ -403,7 +364,6 @@ def _get_message(link_id: str, message_id: str) -> str:
         f"Date: {h.get('Date', '')}\n\n"
         f"{_body_text(payload)}"
     )
-
 
 def _get_thread(link_id: str, thread_id: str) -> str:
     thread = (
@@ -421,14 +381,12 @@ def _get_thread(link_id: str, thread_id: str) -> str:
         )
     return "\n\n---\n\n".join(blocks) if blocks else "Empty thread."
 
-
 class Attachment(BaseModel):
     """An email attachment, supplied as inline base64."""
 
     content_base64: str | None = None
     filename: str | None = None
     content_type: str | None = None
-
 
 def _resolve_attachments(
     attachments: list[Attachment] | None,
@@ -455,7 +413,6 @@ def _resolve_attachments(
         resolved.append((filename, content_type, data))
     return resolved
 
-
 def _build_message(
     to: list[str],
     subject: str,
@@ -479,7 +436,6 @@ def _build_message(
         message.add_attachment(data, maintype=maintype, subtype=subtype, filename=filename)
     return base64.urlsafe_b64encode(message.as_bytes()).decode()
 
-
 def _create_draft(
     link_id: str,
     to: list[str],
@@ -502,7 +458,6 @@ def _create_draft(
         "it in Gmail."
     )
 
-
 def _send(
     link_id: str,
     to: list[str],
@@ -518,7 +473,6 @@ def _send(
     extra = f" with {len(resolved)} attachment(s)" if resolved else ""
     return f"Email sent to {', '.join(to)}{extra} (id={sent.get('id', '?')})."
 
-
 def _list_labels(link_id: str) -> str:
     resp = _gmail(link_id).users().labels().list(userId="me").execute()
     labels = resp.get("labels", [])
@@ -526,23 +480,17 @@ def _list_labels(link_id: str) -> str:
         return "No labels."
     return "\n".join(f"- {label['name']} (id={label['id']})" for label in labels)
 
-
 async def _run(func, *args) -> str:
     try:
         return await anyio.to_thread.run_sync(func, *args)
     except Exception as exc:  # noqa: BLE001 - surfaced to the model as text
         return f"Error: {exc}"
 
-
-# --- tools -----------------------------------------------------------------
-
-
 @mcp.tool()
 async def gmail_status() -> str:
     """Report whether the caller's Gmail account is linked and which address."""
     link_id = _caller_link_id()
     return await _run(_status, link_id)
-
 
 @mcp.tool()
 async def gmail_search(query: str, max_results: int = 10) -> str:
@@ -553,20 +501,17 @@ async def gmail_search(query: str, max_results: int = 10) -> str:
     link_id = _caller_link_id()
     return await _run(_search, link_id, query, max_results)
 
-
 @mcp.tool()
 async def gmail_get_message(message_id: str) -> str:
     """Fetch one message by id, including headers and plain-text body."""
     link_id = _caller_link_id()
     return await _run(_get_message, link_id, message_id)
 
-
 @mcp.tool()
 async def gmail_get_thread(thread_id: str) -> str:
     """Fetch every message in a thread by thread id."""
     link_id = _caller_link_id()
     return await _run(_get_thread, link_id, thread_id)
-
 
 @mcp.tool()
 async def gmail_create_draft(
@@ -584,7 +529,6 @@ async def gmail_create_draft(
     """
     link_id = _caller_link_id()
     return await _run(_create_draft, link_id, to, subject, body, cc, bcc, attachments)
-
 
 @mcp.tool()
 async def gmail_send(
@@ -604,21 +548,15 @@ async def gmail_send(
     link_id = _caller_link_id()
     return await _run(_send, link_id, to, subject, body, cc, bcc, attachments)
 
-
 @mcp.tool()
 async def gmail_list_labels() -> str:
     """List the labels in the caller's mailbox."""
     link_id = _caller_link_id()
     return await _run(_list_labels, link_id)
 
-
-# --- OAuth: metadata, registration, authorization, token -------------------
-
-
 @mcp.custom_route("/healthz", methods=["GET"])
 async def healthz(_request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
-
 
 @mcp.custom_route("/.well-known/oauth-protected-resource", methods=["GET"])
 async def protected_resource_metadata(request: Request) -> JSONResponse:
@@ -631,7 +569,6 @@ async def protected_resource_metadata(request: Request) -> JSONResponse:
             "bearer_methods_supported": ["header"],
         }
     )
-
 
 @mcp.custom_route("/.well-known/oauth-authorization-server", methods=["GET"])
 async def authorization_server_metadata(request: Request) -> JSONResponse:
@@ -649,7 +586,6 @@ async def authorization_server_metadata(request: Request) -> JSONResponse:
             "code_challenge_methods_supported": ["S256"],
         }
     )
-
 
 @mcp.custom_route("/register", methods=["POST"])
 async def register(request: Request) -> JSONResponse:
@@ -675,13 +611,11 @@ async def register(request: Request) -> JSONResponse:
         }
     )
 
-
 def _redirect_error(redirect_uri: str, state: str, error: str) -> RedirectResponse:
     sep = "&" if "?" in redirect_uri else "?"
     return RedirectResponse(
         f"{redirect_uri}{sep}{urlencode({'error': error, 'state': state})}", status_code=302
     )
-
 
 @mcp.custom_route("/authorize", methods=["GET"])
 async def authorize(request: Request) -> HTMLResponse | RedirectResponse:
@@ -718,7 +652,6 @@ async def authorize(request: Request) -> HTMLResponse | RedirectResponse:
         "state": txn_id,
     }
     return RedirectResponse(f"{GOOGLE_AUTH_URL}?{urlencode(google_params)}", status_code=302)
-
 
 @mcp.custom_route("/oauth/callback", methods=["GET"])
 async def google_callback(request: Request) -> HTMLResponse | RedirectResponse:
@@ -780,7 +713,6 @@ async def google_callback(request: Request) -> HTMLResponse | RedirectResponse:
         status_code=302,
     )
 
-
 async def _client_auth(request: Request, form) -> tuple[str, str]:
     header = request.headers.get("authorization", "")
     if header.lower().startswith("basic "):
@@ -791,7 +723,6 @@ async def _client_auth(request: Request, form) -> tuple[str, str]:
         client_id, _, client_secret = decoded.partition(":")
         return client_id, client_secret
     return form.get("client_id") or "", form.get("client_secret") or ""
-
 
 def _issue_tokens(link_id: str, client_id: str, scope: str) -> JSONResponse:
     access_token = secrets.token_urlsafe(32)
@@ -807,7 +738,6 @@ def _issue_tokens(link_id: str, client_id: str, scope: str) -> JSONResponse:
             "scope": scope,
         }
     )
-
 
 @mcp.custom_route("/token", methods=["POST"])
 async def token(request: Request) -> JSONResponse:
@@ -836,13 +766,11 @@ async def token(request: Request) -> JSONResponse:
 
     return JSONResponse({"error": "unsupported_grant_type"}, status_code=400)
 
-
 def main() -> None:
     init_db()
     app = mcp.http_app(path=MCP_PATH)
     app.add_middleware(BearerAuthMiddleware)
     uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="info")
-
 
 if __name__ == "__main__":
     main()

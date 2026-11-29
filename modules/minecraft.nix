@@ -4,7 +4,6 @@
     networking.firewall.allowedTCPPorts = (pkgs.lib.range 25565 25570);
 
     virtualisation.quadlet.containers.minecraft = {
-        # non-null uid => rootless user unit (no Home Manager needed)
         uid = config.homelab.userUid;
 
         containerConfig = {

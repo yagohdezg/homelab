@@ -1,4 +1,3 @@
-# Public-safe values only: secrets go in secrets.yaml (see SECURITY.md §6).
 { lib, ... }:
 
 {
@@ -11,16 +10,10 @@
     config.homelab = {
         user = "server";
         userUid = 1000;
-        # Dedicated unprivileged user for the whole AI stack (Open WebUI,
-        # SearXNG, Open Terminal). Rootless podman maps container root
-        # to the *host user* running podman, so isolating the stack here means a
-        # container escape lands as `ai`, not as `server`.
         aiUser = "ai";
         aiUid = 1001;
         aiGroup = "ai";
 
-        # One unprivileged user per trust domain. Subid ranges must not overlap:
-        # server owns 100000-165535, ai 200000-265535.
         stacks = {
             media = { user = "svc-media"; uid = 1100; subidStart = 300000; exporterPort = 9883; };
             cloud = { user = "svc-cloud"; uid = 1101; subidStart = 400000; exporterPort = 9884; };
@@ -44,14 +37,9 @@
 
         hosts = {
             mac-mini = {
-                # Live dependency, keep pinned with a DHCP reservation: the
-                # server resolves its WireGuard hub endpoint from this value via
-                # networking.hosts (see modules/wireguard.nix).
                 ip = "192.0.2.1";
                 hostName = "mac-mini";
             };
-            # No `server` entry: nothing targets the server's LAN address, every
-            # cross-host hop goes over WireGuard or the public hostname.
             camera = {
                 ip = "192.0.2.4";
             };
@@ -62,9 +50,6 @@
             macMiniIp = "10.100.0.1/24";
             macMiniAddress = "10.100.0.1";
             serverAddress = "10.100.0.5";
-            # Clients the hub accepts. `address` is the tunnel address and
-            # becomes the peer's /32 allowed IP; the hub itself is 10.100.0.1.
-            # Public keys are not secret, they only identify a peer.
             peers = [
                 { address = "10.100.0.2"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
                 { address = "10.100.0.3"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
@@ -103,6 +88,13 @@
                     monthly = 6;
                 };
             };
+            apps = {
+                retention = {
+                    daily = 7;
+                    weekly = 4;
+                    monthly = 6;
+                };
+            };
         };
 
         services = {
@@ -112,16 +104,11 @@
                 evaluationInterval = "15s";
             };
             nginx = {
-                # Body cap for proxied uploads that can legitimately be huge
-                # (nextcloud attachments, onlyoffice documents, immich originals).
                 clientMaxBodySize = "100G";
-                # Body cap for form-based apps, where a big body is abuse.
                 formClientMaxBodySize = "100M";
             };
             mullvad = {
                 dns = [ "1.1.1.1" "1.0.0.1" ];
-                # Barcelona (es-bcn-*) lost 30-60% of packets on 2026-11-10 and
-                # stalled both restic uploads; Madrid was clean.
                 relay = "es mad";
             };
             pihole = {
@@ -142,16 +129,12 @@
                 adminEmail = "admin@example.com";
             };
             cv = {
-                # Reactive Resume: proxied by nginx as cv.<dns>. Flip
-                # disableSignups once the first account exists.
                 port = 3014;
-                disableSignups = false;
+                disableSignups = true;
             };
             food = {
-                # Tandoor Recipes: proxied by nginx as food.<dns>. Flip
-                # enableSignup once the first account exists.
                 port = 3016;
-                enableSignup = true;
+                enableSignup = false;
             };
             observability = {
                 retention = "365d";

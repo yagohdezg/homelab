@@ -1,23 +1,16 @@
-# Incremental inventory of storage trees into DuckDB (path, inode, size, codec...).
-# Packaged by modules/storage-inventory.nix with writeShellApplication, which adds
-# the shebang, `set -euo pipefail` and the runtime PATH (duckdb, ffprobe, find).
-#
-# Work happens on $STATE_DIR/work.duckdb; when a run finishes, the result is
-# copied and atomically renamed to $STATE_DIR/inventory.duckdb, so readers
-# (scp/cat from another host) never see a half-written file.
-
-# Space-separated glob patterns; target paths must not contain whitespace.
 read -ra TARGET_DIRS <<< "${TARGET_DIRS:?}"
 STATE_DIR="${STATE_DIR:?}"
 WORK_DB="$STATE_DIR/work.duckdb"
 PUBLISHED_DB="$STATE_DIR/inventory.duckdb"
 PENDING_FILE="$STATE_DIR/pending_updates.tsv"
+PROBE_WORKERS="${PROBE_WORKERS:-4}"
 
-DISK_STATE=$(mktemp)
-TO_PROBE=$(mktemp)
-trap 'rm -f "$DISK_STATE" "$TO_PROBE"' EXIT
+WORK_TMP=$(mktemp -d)
+DISK_STATE="$WORK_TMP/disk_state.tsv"
+TO_PROBE="$WORK_TMP/to_probe.tsv"
+VIDEO_PROBE="$WORK_TMP/video_probe.tsv"
+trap 'rm -rf "$WORK_TMP"' EXIT
 
-# No quoting: paths may contain double quotes; tabs/newlines in paths are not supported.
 TSV="DELIMITER '\t', HEADER false, QUOTE '', ESCAPE ''"
 
 SCHEMA="CREATE TABLE IF NOT EXISTS file_inventory (
@@ -26,7 +19,6 @@ SCHEMA="CREATE TABLE IF NOT EXISTS file_inventory (
     duration FLOAT, bitrate BIGINT
 );"
 
-# Load (and then clear) the probe queue; also recovers an interrupted run.
 flush_pending() {
     [ -s "$PENDING_FILE" ] || return 0
     echo "Flushing $(wc -l < "$PENDING_FILE") pending updates..." >&2
@@ -46,8 +38,6 @@ existing=()
 shopt -s nullglob
 for pattern in "${TARGET_DIRS[@]}"; do
     found=0
-    # Unquoted on purpose: the pattern must glob-expand. (compgen is missing from
-    # the non-interactive bash that writeShellApplication uses.)
     # shellcheck disable=SC2206
     matches=( $pattern )
     for dir in "${matches[@]}"; do
@@ -58,14 +48,24 @@ done
 shopt -u nullglob
 [ ${#existing[@]} -gt 0 ] || { echo "No target directory exists" >&2; exit 1; }
 
-# Files deleted mid-walk (e.g. a Nextcloud user removing files) make find exit
-# non-zero; that must not abort the run. Rows of a target that no longer matches
-# are dropped below.
-find "${existing[@]}" -type f -printf '%p\t%i\t%s\t%u\t%g\t%m\t%TF %TT\n' > "$DISK_STATE" \
-    || echo "find reported errors; continuing with what it listed" >&2
+find_pids=()
+find_chunks=()
+idx=0
+for dir in "${existing[@]}"; do
+    chunk="$WORK_TMP/find.$idx.tsv"
+    find_chunks+=("$chunk")
+    (
+        find "$dir" -type f -printf '%p\t%i\t%s\t%u\t%g\t%m\t%TF %TT\n' > "$chunk" \
+            || echo "find reported errors in $dir; continuing with what it listed" >&2
+    ) &
+    find_pids+=("$!")
+    idx=$((idx + 1))
+done
+for pid in "${find_pids[@]}"; do
+    wait "$pid" || true
+done
+cat "${find_chunks[@]}" > "$DISK_STATE"
 
-# Re-probe new paths, and paths whose mtime, inode or size changed: an *arr
-# upgrade can swap a path to a different (hardlinked) inode with an older mtime.
 duckdb "$WORK_DB" <<EOF
 $SCHEMA
 CREATE TEMP TABLE disk_state (
@@ -83,40 +83,70 @@ COPY (
 EOF
 
 total=$(wc -l < "$TO_PROBE")
-current=0
-shopt -s nocasematch
-while IFS=$'\t' read -r path inode size owner group perms mtime; do
-    current=$((current + 1))
-    (( current % 100 == 0 || current == total )) && echo "Probed $current of $total" >&2
 
-    codec="none"; resolution="none"; duration=0; bitrate=0
-    if [[ "$path" =~ \.(mp4|mkv|avi|mov|webm|flv|wmv|m4v|ts)$ ]]; then
-        codec_name=""; width=""; height=""
-        # Parsed as key=value lines (never eval'd: values come from untrusted files).
-        while IFS='=' read -r key value; do
-            [[ "$value" == "N/A" ]] && continue
-            case "$key" in
-                codec_name) codec_name="$value" ;;
-                width) width="$value" ;;
-                height) height="$value" ;;
-                duration) [[ "$value" =~ ^[0-9.]+$ ]] && duration="$value" ;;
-                bit_rate) [[ "$value" =~ ^[0-9]+$ ]] && bitrate="$value" ;;
-            esac
-        done < <(ffprobe -v error -select_streams v:0 \
-                    -show_entries stream=codec_name,width,height:format=duration,bit_rate \
-                    -of default=noprint_wrappers=1 "$path" </dev/null 2>/dev/null || true)
-        [[ -n "$codec_name" ]] && codec="$codec_name"
-        [[ -n "$width" && -n "$height" ]] && resolution="${width}x${height}"
+if [ "$total" -gt 0 ]; then
+    awk -F'\t' 'BEGIN { IGNORECASE = 1; OFS = "\t" }
+        $1 ~ /\.(mp4|mkv|avi|mov|webm|flv|wmv|m4v|ts)$/ { print > vfile; next }
+        { print $0, "none", "none", 0, 0 >> pfile }
+    ' vfile="$VIDEO_PROBE" pfile="$PENDING_FILE" "$TO_PROBE"
+
+    if [ -s "$VIDEO_PROBE" ]; then
+        video_total=$(wc -l < "$VIDEO_PROBE")
+        echo "Probing $video_total video file(s) with $PROBE_WORKERS workers (out of $total changed)..." >&2
+
+        awk -v n="$PROBE_WORKERS" -v dir="$WORK_TMP" \
+            '{ print > (dir "/chunk." ((NR - 1) % n) ".tsv") }' "$VIDEO_PROBE"
+
+        probe_chunk() {
+            local in_file="$1"
+            local out_file="$2"
+            local path inode size owner group perms mtime
+            local codec resolution duration bitrate codec_name width height key value
+            while IFS=$'\t' read -r path inode size owner group perms mtime; do
+                codec="none"; resolution="none"; duration=0; bitrate=0
+                codec_name=""; width=""; height=""
+                while IFS='=' read -r key value; do
+                    [[ "$value" == "N/A" ]] && continue
+                    case "$key" in
+                        codec_name) codec_name="$value" ;;
+                        width) width="$value" ;;
+                        height) height="$value" ;;
+                        duration) [[ "$value" =~ ^[0-9.]+$ ]] && duration="$value" ;;
+                        bit_rate) [[ "$value" =~ ^[0-9]+$ ]] && bitrate="$value" ;;
+                    esac
+                done < <(ffprobe -v error -select_streams v:0 \
+                            -show_entries stream=codec_name,width,height:format=duration,bit_rate \
+                            -of default=noprint_wrappers=1 "$path" </dev/null 2>/dev/null || true)
+                [[ -n "$codec_name" ]] && codec="$codec_name"
+                [[ -n "$width" && -n "$height" ]] && resolution="${width}x${height}"
+                printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+                    "$path" "$inode" "$size" "$owner" "$group" "$perms" "$mtime" \
+                    "$codec" "$resolution" "$duration" "$bitrate" >> "$out_file"
+            done < "$in_file"
+        }
+
+        probe_pids=()
+        out_chunks=()
+        shopt -s nullglob
+        for chunk in "$WORK_TMP"/chunk.*.tsv; do
+            out="${chunk%.tsv}.out.tsv"
+            out_chunks+=("$out")
+            probe_chunk "$chunk" "$out" &
+            probe_pids+=("$!")
+        done
+        shopt -u nullglob
+
+        for pid in "${probe_pids[@]}"; do
+            wait "$pid"
+        done
+        if [ ${#out_chunks[@]} -gt 0 ]; then
+            cat "${out_chunks[@]}" >> "$PENDING_FILE"
+        fi
     fi
-
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-        "$path" "$inode" "$size" "$owner" "$group" "$perms" "$mtime" \
-        "$codec" "$resolution" "$duration" "$bitrate" >> "$PENDING_FILE"
-done < "$TO_PROBE"
+fi
 
 flush_pending
 
-# Publish an atomic snapshot (rename within the same directory).
 cp "$WORK_DB" "$PUBLISHED_DB.tmp"
 chmod 0644 "$PUBLISHED_DB.tmp"
 mv "$PUBLISHED_DB.tmp" "$PUBLISHED_DB"

@@ -46,7 +46,6 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        # A value of 0 is a healthy state, so NoData (exporter gone) is not an alert.
         noDataState: NoData
         execErrState: Error
         for: 0s

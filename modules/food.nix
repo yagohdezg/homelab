@@ -6,8 +6,6 @@ let
     svc = cfg.services.food;
     projectName = "food";
 
-    # nginx on the mac-mini proxies food.${cfg.dns} here over the WireGuard hub
-    # (see modules/site.nix).
     port = svc.port;
 
     dataDir = "${cfg.paths.data.hot}/${projectName}";
@@ -15,10 +13,6 @@ let
     mediaDir = "${dataDir}/media";
     staticDir = "${dataDir}/static";
 
-    # Tandoor's bundled nginx runs its workers as the unprivileged `nginx`
-    # user and serves /service-worker.js and /media directly from these bind
-    # mounts, so they must be traversable by that user. The 0700 dataDir above
-    # still keeps them private on the host.
     makeDirs = [
         "${pkgs.coreutils}/bin/install -d -m 0755 ${dbDir}"
         "${pkgs.coreutils}/bin/install -d -m 0755 ${mediaDir}"
@@ -85,8 +79,6 @@ in {
                     TZ = cfg.timezone;
                     ALLOWED_HOSTS = "food.${cfg.dns}";
                     CSRF_TRUSTED_ORIGINS = "https://food.${cfg.dns}";
-                    # Tandoor's bundled nginx fronts gunicorn, so the app sees
-                    # two proxies: its own and the mac-mini's.
                     ALLAUTH_TRUSTED_PROXY_COUNT = "2";
                     DB_ENGINE = "django.db.backends.postgresql";
                     POSTGRES_HOST = "${projectName}-db";

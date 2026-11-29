@@ -5,8 +5,6 @@ let
     stack = cfg.stacks.photos;
     projectName = "immich";
 
-    # Rootless podman won't create nested parents of bind-mount sources, so the
-    # per-service directories have to exist before the units start.
     dirs = [
         "${cfg.paths.data.hot}/immich/db"
         "${cfg.paths.cache}/immich/model-cache"
@@ -15,29 +13,21 @@ let
 
     dns = "10.64.0.1";
 in {
-    # 2283 = Immich web/API (proxied by nginx as photos.${cfg.dns})
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2283 ];
 
     systemd.tmpfiles.rules =
         map (dir: "d ${dir} 0755 ${stack.user} ${stack.user} -") dirs
-        # The consistent Postgres dump is owner-only (it contains the full
-        # database).
         ++ [
             "d ${cfg.paths.data.hot}/immich/dumps 0700 ${stack.user} ${stack.user} -"
         ];
 
     sops.secrets."${projectName}/postgres_password" = {};
 
-    # Restore-side secret for the offsite backup: the restic repo password.
     sops.secrets."${projectName}/restic_password" = {
         owner = stack.user;
         mode = "0400";
     };
 
-    # rclone remote for the offsite gdrive repository. sops-nix sets one owner
-    # per rendered file, so render a per-domain copy; restic points
-    # RCLONE_CONFIG at it because rclone defaults to $HOME/.config/rclone,
-    # which moved with the service-user migration.
     sops.secrets."rclone/gdrive_nextcloud" = {};
     sops.templates."rclone-${stack.user}.conf" = {
         content = config.sops.placeholder."rclone/gdrive_nextcloud";
@@ -45,7 +35,6 @@ in {
         owner = stack.user;
     };
 
-    # Only the DB password is secret; everything else is plain unit config.
     sops.templates."${projectName}.env" = {
         content = builtins.replaceStrings
             [ "@postgresPassword@" ]
@@ -62,13 +51,11 @@ in {
     virtualisation.quadlet.networks.${projectName} = { uid = stack.uid; };
 
     virtualisation.quadlet.containers = {
-        # VectorChord-enabled Postgres image required by Immich.
         "${projectName}-db" = {
             uid = stack.uid;
             containerConfig = {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
-                # keep the compose service name resolvable (Immich defaults to "database")
                 NetworkAlias = [ "database" ];
                 Image = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0";
                 Environment = {
@@ -100,9 +87,10 @@ in {
                 ContainerName = "${projectName}-machine-learning";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "immich-machine-learning" ];
-                Image = "ghcr.io/immich-app/immich-machine-learning:release";
+                Image = "ghcr.io/immich-app/immich-machine-learning:release-openvino";
+                AddDevice = [ "/dev/dri:/dev/dri" ];
                 PodmanArgs = [ "--cpus=2" ];
-                Memory = "2g";
+                Memory = "4g";
                 DNS = dns;
                 Environment = { TZ = cfg.timezone; };
                 Volume = [ "${cfg.paths.cache}/immich/model-cache:/cache" ];
@@ -116,6 +104,7 @@ in {
                 ContainerName = "${projectName}-server";
                 Network = [ "${projectName}.network" ];
                 Image = "ghcr.io/immich-app/immich-server:release";
+                AddDevice = [ "/dev/dri:/dev/dri" ];
                 Memory = "6g";
                 DNS = dns;
                 Environment = {
@@ -138,8 +127,6 @@ in {
         };
     };
 
-    # Node/V8 never returns its heap high-water mark, so recycle nightly. A
-    # system unit: a `systemd.user` unit would run for every user.
     systemd.services."${projectName}-server-restart" = {
         description = "Restart the Immich server container";
         serviceConfig = {
@@ -154,7 +141,7 @@ in {
         description = "Daily restart of the Immich server container";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-            OnCalendar = "*-*-* 04:00:00";
+            OnCalendar = "*-*-* 05:30:00";
             Persistent = true;
         };
     };
@@ -163,9 +150,6 @@ in {
         user = stack.user;
         repository = "rclone:gdrive-nextcloud:/immich";
         passwordFile = config.sops.secrets."${projectName}/restic_password".path;
-        # No `initialize`: the repository exists, and with it a transient DNS
-        # failure is misread as a missing repo and followed by a bogus `restic
-        # init` ("config file already exists") that hides the real error.
 
         paths = [
             "${cfg.paths.data.cold}/immich"
@@ -195,8 +179,6 @@ in {
         timerConfig = null;
     };
 
-    # rclone defaults to $HOME/.config/rclone/rclone.conf; the service-user
-    # migration moved the home, so point both units at the rendered config.
     systemd.services."restic-backups-${projectName}".environment.RCLONE_CONFIG =
         config.sops.templates."rclone-${stack.user}.conf".path;
 
@@ -226,10 +208,6 @@ in {
             Type = "oneshot";
         };
         script = ''
-            # The backup traverses the Mullvad tunnel, and a reconnect resets
-            # DNS for a moment; retry a few times instead of losing the night's
-            # snapshot. Verify only after a successful backup: verifying an
-            # unchanged repo costs ~1 h of offsite reads for nothing.
             rc=1
             for attempt in 1 2 3; do
                 if ${config.systemd.package}/bin/systemctl start restic-backups-immich.service; then
@@ -250,7 +228,7 @@ in {
     systemd.timers."restic-pipeline-immich" = {
         wantedBy = [ "timers.target" ];
         timerConfig = {
-            OnCalendar = "*-*-* 01:00:00";
+            OnCalendar = "*-*-* 02:30:00";
             Persistent = true;
         };
     };

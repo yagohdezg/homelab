@@ -22,16 +22,14 @@
             ];
         };
 
-        # 'upsd' needs a user defined so the monitor can connect to it.
         users.upsmon = {
             passwordFile = config.sops.secrets."upsmon/password".path;
             upsmon = "primary";
         };
 
-        # This watches the server and triggers shutdown.
         upsmon.monitor.ups = {
             user = "upsmon";
-            system = "ups@localhost"; # "ups" here matches "ups.ups" above
+            system = "ups@localhost";
             type = "primary";
             passwordFile = config.sops.secrets."upsmon/password".path;
         };

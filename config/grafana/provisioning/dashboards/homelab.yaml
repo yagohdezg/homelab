@@ -7,8 +7,6 @@ providers:
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30
-    # The file is the source of truth: UI edits survive only until the file
-    # changes. Export the JSON back into the repo after editing in the UI.
     allowUiUpdates: true
     options:
       path: /etc/grafana/dashboards

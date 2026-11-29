@@ -4,14 +4,10 @@ let
     cfg = config.homelab;
     stack = cfg.stacks.home;
     projectName = "home-assistant";
-    # RTSP userinfo@host for frigate. The password stays a sops placeholder
-    # (resolved at activation), the host comes from config.nix. Kept as one
-    # value so the @ separator cannot be eaten by replaceStrings.
     cameraAuthority =
         "admin:${config.sops.placeholder."${projectName}/rtsp_password"}@${cfg.hosts.camera.ip}";
 in {
-    networking.firewall.allowedTCPPorts = [ 5005 ];
-    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 5001 5002 5003 5004 ];
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 5001 5002 5003 5004 5005 ];
     networking.firewall.interfaces."wg-hub".allowedUDPPorts = [ 5003 ];
 
     sops.secrets."${projectName}/rtsp_password" = {};
@@ -20,8 +16,23 @@ in {
             [ "@cameraAuthority@" ]
             [ cameraAuthority ]
             (builtins.readFile ../config/frigate.yml);
+        restartUnits = [ "frigate-config-restart.service" ];
         mode = "0400";
         owner = stack.user;
+    };
+
+    systemd.services."frigate-config-restart" = {
+        description = "Restart frigate after its rendered sops config changed";
+        before = [ "user@${toString stack.uid}.service" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+        };
+        script = ''
+            [ -S /run/user/${toString stack.uid}/bus ] || exit 0
+            ${pkgs.systemd}/bin/systemctl --user -M ${stack.user}@ try-restart frigate.service || true
+        '';
     };
 
     sops.templates."mosquitto.conf" = {
@@ -44,7 +55,6 @@ in {
                 Environment = { TZ = cfg.timezone; };
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 ShmSize = "128mb";
-                # compose `tmpfs: /tmp/cache,size=1000000000`
                 PodmanArgs = [ "--tmpfs" "/tmp/cache:size=1000000000" ];
                 Volume = [
                     "${cfg.paths.config}/frigate:/config"

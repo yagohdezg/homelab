@@ -3,13 +3,37 @@
 {
     system.stateVersion = "24.11";
 
-    boot.loader.systemd-boot.enable = true;
+    boot.loader.systemd-boot = {
+        enable = true;
+        configurationLimit = 5;
+    };
     boot.loader.efi.canTouchEfiVariables = true;
+
+    fileSystems."/".options = [ "noatime" ];
+
+    zramSwap = {
+        enable = true;
+        algorithm = "zstd";
+        memoryPercent = 25;
+        priority = 100;
+    };
+
+    boot.kernel.sysctl = {
+        "net.core.default_qdisc" = "fq";
+        "net.ipv4.tcp_congestion_control" = "bbr";
+        "vm.swappiness" = 10;
+        "vm.vfs_cache_pressure" = 50;
+        "vm.dirty_background_ratio" = 5;
+        "vm.dirty_ratio" = 15;
+    };
+
+    services.journald.settings.Journal = {
+        SystemMaxUse = "500M";
+    };
 
     console.keyMap = "es";
     time.timeZone = config.homelab.timezone;
 
-    networking.firewall.trustedInterfaces = [ "podman0" ];
     networking.firewall.allowedTCPPorts = [ 22 ];
 
     programs.nix-ld.enable = true;
@@ -40,12 +64,11 @@
     nix = {
         gc = {
             automatic = true;
-            dates = "weekly";
+            dates = "Sun *-*-* 06:30:00";
             options = "--delete-older-than 14d";
         };
         settings = {
             auto-optimise-store = true;
-            # `server` is an interactive admin, not a container user.
             trusted-users = [ "root" ];
             experimental-features = [ "nix-command" "flakes" ];
         };
@@ -66,16 +89,11 @@
         isNormalUser = true;
         uid = config.homelab.userUid;
         autoSubUidGidRange = true;
-        # Containers run as the service users; no root-equivalent groups.
         extraGroups = [ "wheel" ];
         hashedPasswordFile = config.sops.secrets."passwords/server".path;
         openssh.authorizedKeys.keys = config.homelab.openssh.authorizedKeys;
     };
 
-    # Passwordless sudo is scoped to the quadlet service users so tooling can
-    # reach their rootless podman sockets. Root-level sudo still prompts: the
-    # age identity and every sops secret sit behind it, and deploys pass
-    # --elevate=sudo --ask-elevate-password for that reason.
     security.sudo.extraRules = map (runAs: {
         users = [ "server" ];
         inherit runAs;
@@ -85,13 +103,10 @@
     boot.blacklistedKernelModules = [ "xe" ];
     boot.kernelModules = [ "i915" ];
 
-    nixpkgs.config.packageOverrides = pkgs: {
-        intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
-    };
-    hardware.graphics = { # hardware.graphics since NixOS 24.11
+    hardware.graphics = {
         enable = true;
         extraPackages = with pkgs; [
-            intel-media-driver # LIBVA_DRIVER_NAME=iHD
+            intel-media-driver
             intel-compute-runtime
             vpl-gpu-rt
         ];

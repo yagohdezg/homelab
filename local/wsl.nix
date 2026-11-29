@@ -3,11 +3,6 @@
 let
     NIXOS_VERSION = "25.11";
     opencode = opencode-v2.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-        # Upstream flake bug (anomalyco/opencode#55491): the src fileset in
-        # nix/node_modules.nix omits the repo-root script/ dir, but
-        # packages/cli/script/build.ts imports ../../../script/native-arch.
-        # script/ is not a bun workspace, so this does not change the
-        # installed node_modules tree (or its hash).
         postPatch = (old.postPatch or "") + ''
             cp -R ${opencode-v2.outPath}/script ./script
         '';
@@ -18,8 +13,6 @@ let
     claude-code = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
     antigravity-cli = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
 
-    # droid resolves apiKeyHelper at request time; a script keeps it working
-    # whether the helper is shelled out or exec'd directly.
     droidApiKey = pkgs.writeShellScript "droid-openrouter-key" ''
         exec ${pkgs.coreutils}/bin/cat /run/secrets/openrouter/api_key
     '';
@@ -41,10 +34,6 @@ in {
     };
     systemd.user.sockets.podman.enable = true;
 
-    # `nix.gc` only exposes time-based `nix-collect-garbage` flags, so an exact
-    # "present + last" policy needs the generations deleted first. `+2` keeps the
-    # two newest system generations; the following collection then drops the
-    # now-unreferenced store paths.
     systemd.services.nix-gc-keep-two = {
         description = "Keep the two newest system generations and garbage-collect";
         startAt = "weekly";
@@ -90,14 +79,10 @@ in {
     sops.secrets."wsl/hashed_password" = {
         neededForUsers = true;
     };
-    # DROID reads this at request time via apiKeyHelper (see the custom model
-    # below), so the key never lands in the Nix store or the settings file.
     sops.secrets."openrouter/api_key" = {
         owner = "azazel";
         mode = "0400";
     };
-    # qBittorrent Web API key for ~/git/tests/torrents/torrents.py, exported
-    # as QB_API_KEY by the bash initExtra below.
     sops.secrets."qbit/apikey" = {
         owner = "azazel";
         mode = "0400";
@@ -115,10 +100,6 @@ in {
         imports = [ ./agents ];
         home.stateVersion = "${NIXOS_VERSION}";
 
-        # DROID's BYOK config. `apiKeyHelper` is resolved per request, so the
-        # sops secret stays in /run/secrets instead of being baked into the
-        # store. droid may want to rewrite this file from /settings; if that
-        # matters, move it to a writable home.activation copy.
         home.file.".factory/settings.json".text = builtins.toJSON {
             customModels = [
                 {
@@ -133,18 +114,13 @@ in {
         };
         programs.bash = {
             enable = true;
-            # 1M-line cap on disk; the in-memory window stays at 100k so each
-            # shell start doesn't parse the whole file.
             historySize = 100000;
             historyFileSize = 1000000;
             historyControl = [ "ignoredups" ];
             initExtra = ''
-                # Flush every command immediately, so a SIGKILLed shell or a
-                # WSL teardown loses nothing; histappend keeps it duplicate-free.
                 PROMPT_COMMAND="history -a''${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
                 HISTTIMEFORMAT='%F %T '
 
-                # Color CLI and add git support
                 NO_FORMAT="\[\033[0m\]"
                 PINK="\[\e[38;5;197m\]"
                 LILAC="\[\e[38;5;169m\]"
@@ -161,10 +137,8 @@ in {
 
                 PS1="$GREEN$PINK\u$LILAC@$GOLD\h: $CYAN\w $LILAC\$(git_prompt)$NO_FORMAT\$ "
 
-                # Add your custom bash aliases and settings
                 export EDITOR=vim
                 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
-                # Helper scripts kept in ~/scripts (excel_remove_password, ...)
                 case ":$PATH:" in
                     *":$HOME/scripts:"*) ;;
                     *) export PATH="$HOME/scripts:$PATH" ;;
@@ -172,19 +146,17 @@ in {
                 if [ -r ${config.sops.secrets."qbit/apikey".path} ]; then
                     export QB_API_KEY="$(< ${config.sops.secrets."qbit/apikey".path})"
                 fi
-                export SOPS_AGE_KEY="$(nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519" 2>/dev/null)"
+                sops() {
+                    SOPS_AGE_KEY="$(ssh-to-age -private-key -i "$HOME/.ssh/id_ed25519" 2>/dev/null)" command sops "$@"
+                }
 
                 alias la="ls -la"
                 alias encrypt='read -s -p "Enter password: " password; hash=$(echo -n "$password" | openssl dgst -sha256 | awk "{print \$2}"); echo -n "$hash" | xclip -selection clipboard; echo '
-                # Deploy to a host: switch <server|mac-mini|local> (tab-completes)
                 switch() {
                     local host="$1"
                     local flake="$HOME/git/homelab"
                     case "$host" in
                         server)
-                            # `--ask-elevate-password` so the remote sudo can
-                            # prompt (NIX_SSHOPTS='-t' is rejected by
-                            # nixos-rebuild-ng and gets no TTY anyway).
                             NIX_SSHOPTS='-o StrictHostKeyChecking=accept-new' \
                                 nixos-rebuild switch --flake "$flake#server" \
                                 --target-host server@${config.homelab.wireguard.serverAddress} \

@@ -1,5 +1,4 @@
 { pkgs, ... }:
-# AUTO-UPDATE: nix-update --flake prometheus-podman-exporter
 pkgs.buildGoModule rec {
     pname = "prometheus-podman-exporter";
     version = "1.19.0";
@@ -36,7 +35,6 @@ pkgs.buildGoModule rec {
         "-X github.com/containers/prometheus-podman-exporter/cmd.buildBranch=HEAD"
     ];
 
-    # Don't run tests because they require a running podman daemon
     doCheck = false;
 
     postInstall = ''

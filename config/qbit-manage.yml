@@ -34,7 +34,6 @@ commands:
 recyclebin:
   enabled: false
 
-# Check the categories the *arrs and cross-seed write to.
 nohardlinks:
   movies:
     ignore_root_dir: true
@@ -51,9 +50,6 @@ share_limits:
     include_any_tags:
       - old
     max_ratio: 1.0
-    # Vetoes the ratio trigger until the torrent has seeded this long, giving
-    # "ratio >= 1.0 AND >= 30 days". No max_seeding_time => time alone never
-    # deletes a torrent that hasn't reached the ratio.
     min_seeding_time: 30d
     cleanup: true
     add_group_to_tag: false

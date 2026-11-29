@@ -5,19 +5,12 @@ let
     stack = cfg.stacks.obs;
     projectName = "observability";
     podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
-    # Rendered rather than mounted raw so Grafana's scrape interval cannot drift
-    # from Prometheus's; a mismatch skews rate()/$__rate_interval in panels.
     grafanaDatasource = pkgs.replaceVars ../config/grafana/provisioning/datasources/prometheus.yaml {
         scrapeInterval = cfg.services.prometheus.scrapeInterval;
     };
 in {
-    # 3030 = Grafana (3000 collides with nextcloud), reachable only over the
-    # wg-hub tunnel. Prometheus + all exporters are scraped over loopback and
-    # never need to be exposed.
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3030 ];
 
-    # One exporter per domain: each has its own rootless socket and one
-    # exporter talks to one endpoint. Ports match config/prometheus.yml.
     systemd.services = lib.listToAttrs (
         lib.map
             (u: lib.nameValuePair "prometheus-podman-exporter-${u.user}" {
@@ -36,7 +29,6 @@ in {
                     Restart = "on-failure";
                 };
             })
-            # `ai` first, so it keeps port 9882 (see config/prometheus.yml).
             ([ { user = cfg.aiUser; uid = cfg.aiUid; exporterPort = 9882; } ] ++ lib.attrValues cfg.stacks)
     );
 
@@ -54,8 +46,6 @@ in {
             listenAddress = "127.0.0.1";
             nutServer = "127.0.0.1";
         };
-        # Per-cgroup CPU/RAM, grouped by systemd unit (covers system + quadlet
-        # user units). groupname is the raw cgroup path; Prometheus relabels it.
         process = {
             enable = true;
             port = 9256;
@@ -65,8 +55,6 @@ in {
             ];
         };
 
-        # SMART health/temperature per disk (autodiscovers sda/sdb/... + nvme).
-        # The module grants the needed caps and sets up the NVMe udev ACL.
         smartctl = {
             enable = true;
             listenAddress = "127.0.0.1";
@@ -128,9 +116,6 @@ in {
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [
                     "${cfg.paths.data.hot}/grafana:/var/lib/grafana:U"
-                    # Provisioning tree from config/grafana/, mounted per entry
-                    # (the datasource is a rendered file, so the directories are
-                    # mounted separately instead of the shared parent).
                     "${grafanaDatasource}:/etc/grafana/provisioning/datasources/prometheus.yaml:ro"
                     "${../config/grafana/provisioning/dashboards}:/etc/grafana/provisioning/dashboards:ro"
                     "${../config/grafana/provisioning/alerting}:/etc/grafana/provisioning/alerting:ro"

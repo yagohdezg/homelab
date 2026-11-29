@@ -33,7 +33,6 @@ in
             NoNewPrivileges = true;
             ReadWritePaths = "/var/lib/llama-server";
 
-            # Memory: cap at 6GB to leave ~2GB for OS/services
             MemoryMax = "6G";
             MemoryHigh = "5G";
         };

@@ -1,18 +1,4 @@
 { config, lib, pkgs, skillSources, ... }:
-# Shared agent configuration for the `local` host.
-#
-# One source of truth in this directory feeds both OpenCode and Claude Code:
-#   mcp.nix        MCP servers      -> ~/.config/opencode/opencode.json
-#                                   -> ~/.claude.json (merged on activation)
-#                                   -> <project>/.opencode/opencode.json
-#                                   -> <project>/.mcp.json
-#   skills/<name>/ SKILL.md         -> ~/.config/opencode/skills/<name>
-#                                   -> ~/.claude/skills/<name>
-#
-# Claude Code has no settings-file key for MCP servers; user-scope servers live
-# in the app-written ~/.claude.json. That file is never linked from the store
-# (Claude Code writes account state, trust decisions and per-project servers to
-# it), so activation merges only the servers this module owns.
 let
     homeDirectory = config.home.homeDirectory;
     mcp = import ./mcp.nix { inherit pkgs homeDirectory; };
@@ -52,10 +38,6 @@ let
         mcpServers = lib.mapAttrs (_: toClaude) mcp.global;
     };
 
-    # Directories that add MCP servers on top of the global list. Paths are
-    # absolute because they are written outside the home directory too.
-    # OpenCode and Claude Code both merge project config with the global one,
-    # so these servers are reachable only from inside these trees.
     projectServers = {
         "${homeDirectory}/git/homelab" = [ "qbittorrent" ];
         "/mnt/c/Users/yagohdezg/Nextcloud/Documents/study/uni" = [ "mathsupport" ];
@@ -79,14 +61,10 @@ let
     localSkills = lib.mapAttrs (name: _: ./skills + "/${name}")
         (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
 
-    # Upstream skills pinned as flake inputs. The attribute name must equal the
-    # SKILL.md `name`: OpenCode rejects a skill whose directory name differs.
     externalSkills = {
         rust-skills = skillSources.rust-skills;
     };
 
-    # Local skills are linked file by file; external ones as a single
-    # directory symlink to the pinned store path.
     skillLinks = lib.listToAttrs (lib.concatMap (prefix:
         lib.mapAttrsToList (name: source: lib.nameValuePair "${prefix}/${name}" {
             inherit source;
@@ -132,9 +110,6 @@ in {
             fi
         '';
 
-    # Project-scoped MCP servers. Written as plain files (not store symlinks)
-    # because the targets are project checkouts and, for the uni tree, a
-    # Nextcloud directory outside $HOME.
     home.activation.projectMcpServers =
         lib.hm.dag.entryAfter [ "writeBoundary" ] (''
             write_if_changed() {

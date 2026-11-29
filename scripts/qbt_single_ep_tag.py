@@ -11,7 +11,6 @@ TAG = "single-ep"
 
 SINGLE_EPISODE_RE = re.compile(r"[Ss]\d{1,2}[. _-]?[Ee]\d{1,3}(?![-]?\d|[-. _]?[Ee]\d)")
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default=QB_URL, help="qBittorrent WebUI URL")
@@ -30,9 +29,6 @@ def main() -> int:
             "Authorization": f"Bearer {QB_API_KEY}",
         })
 
-        # qBittorrent runs as a separate (rootless) unit and may still be
-        # starting when this hourly job fires (e.g. right after a rebuild), so
-        # wait for it to accept connections instead of failing the run.
         torrents = None
         for attempt in range(1, 11):
             try:
@@ -74,7 +70,6 @@ def main() -> int:
 
     log.info("tagged %d torrent(s)", len(hashes))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

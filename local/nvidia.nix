@@ -1,6 +1,5 @@
 { config, pkgs, ... }:
 {
-    
     hardware.nvidia = {
         modesetting.enable = true;
         nvidiaPersistenced = true;

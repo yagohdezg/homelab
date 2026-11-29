@@ -3,21 +3,19 @@
 let
     cfg = config.homelab;
 in {
-    # Boot — Apple Silicon uses systemd-boot via U-Boot/m1n1; never touch EFI vars
-    # boot.kernelPackages is set by nixos-apple-silicon's apple-silicon-support module
-    boot.loader.systemd-boot.enable = true;
+    boot.loader.systemd-boot = {
+        enable = true;
+        configurationLimit = 3;
+        graceful = true;
+    };
     boot.loader.efi.canTouchEfiVariables = false;
-    # m1n1's EFI variable store is read-only; canTouchEfiVariables=false only
-    # adds --no-variables to bootctl, but bootctl still does an EFI variable
-    # write elsewhere (e.g. random-seed bookkeeping) and hard-fails with
-    # "Failed to create EFI Boot variable entry: Read-only file system".
-    # --graceful makes bootctl ignore that failure instead of aborting switch.
-    boot.loader.systemd-boot.graceful = true;
 
-    # Asahi firmware was extracted by the installer into /boot/asahi and persists
-    # there across reboots. Disabling extraction avoids the path being evaluated
-    # on the local machine during remote builds (where /boot/asahi doesn't exist).
-    # WiFi/BT/GPU won't work but this is a headless ethernet server.
+    fileSystems."/".options = [ "noatime" ];
+
+    services.journald.settings.Journal = {
+        SystemMaxUse = "500M";
+    };
+
     hardware.asahi.enable = true;
     hardware.asahi.extractPeripheralFirmware = false;
 
@@ -34,17 +32,19 @@ in {
     time.timeZone = cfg.timezone;
     networking.useDHCP = lib.mkDefault true;
     networking.firewall.allowedTCPPorts = [ 22 ];
-    # node_exporter is only scraped by Prometheus on server across the tunnel.
     networking.firewall.interfaces.wg0.allowedTCPPorts = [ 9100 ];
 
-    # IP forwarding for WireGuard NAT
-    boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+    networking.nat = {
+        enable = true;
+        externalInterface = "end0";
+        internalInterfaces = [ "wg0" ];
+    };
 
-    networking.firewall.extraCommands = ''
-        iptables -t nat -A POSTROUTING -s ${cfg.wireguard.subnet} -o end0 -j MASQUERADE
-    '';
+    boot.kernel.sysctl = {
+        "net.core.default_qdisc" = "fq";
+        "net.ipv4.tcp_congestion_control" = "bbr";
+    };
 
-    # WireGuard hub at 10.100.0.1; peers come from config.homelab.wireguard.peers.
     sops.secrets."wireguard/mac_private_key" = {};
 
     networking.wireguard.interfaces.wg0 = {
@@ -78,7 +78,6 @@ in {
         };
     };
 
-    # SSH — listens on LAN IP so nixos-rebuild --target-host always works
     services.openssh = {
         enable = true;
         settings = {
@@ -143,6 +142,5 @@ in {
     documentation.enable = false;
     documentation.nixos.enable = false;
 
-    # Set to the NixOS version active at install time; do not change after first boot
     system.stateVersion = "25.11";
 }

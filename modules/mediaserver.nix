@@ -8,7 +8,7 @@ let
     qbitImage = "localhost/qbittorrent-vuetorrent:latest";
     lsioEnv = { PUID = "1000"; PGID = "1000"; TZ = cfg.timezone; };
 in {
-    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 8080 ] ++ (pkgs.lib.range 2003 2009);
+    networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 2003 2004 2005 2006 2008 2009 8080 ];
 
     sops.secrets."prowlarr/api_key" = {};
     sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
@@ -54,10 +54,6 @@ in {
         owner = stack.user;
     };
 
-    # Injected as env vars: config/cross-seed.js percent-encodes the client
-    # credentials into the URL (sops placeholders cannot transform values, and
-    # cross-seed parses the client URL with `new URL()`) and uses the Prowlarr
-    # key to read the indexer list from the Prowlarr API at startup.
     sops.templates."cross-seed.env" = {
         content = ''
             QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
@@ -69,33 +65,26 @@ in {
         owner = stack.user;
     };
 
-    # cross-seed reads config.js and its env file only at start, and sops-nix
-    # replaces rendered files by rename, so a running container never sees a new
-    # config. sops-nix restarts this unit when either file changes; this unit
-    # restarts cross-seed in the svc-media user manager that quadlet-nix uses.
     systemd.services."cross-seed-config-restart" = {
         description = "Restart cross-seed after its rendered sops config changed";
-        # runs before the user manager (nothing to restart yet); `-` tolerates
-        # the manager not being up, and RemainAfterExit keeps the unit active so
-        # sops-nix can restart it later
         before = [ "user@${toString stack.uid}.service" ];
         wantedBy = [ "multi-user.target" ];
         serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "-${pkgs.systemd}/bin/systemctl --user -M ${stack.user}@ try-restart cross-seed.service";
         };
+        script = ''
+            [ -S /run/user/${toString stack.uid}/bus ] || exit 0
+            ${pkgs.systemd}/bin/systemctl --user -M ${stack.user}@ try-restart cross-seed.service || true
+        '';
     };
 
-    # Prowlarr pins its API key via env override (overrides config.xml).
     sops.templates."prowlarr.env" = {
         content = "PROWLARR__AUTH__APIKEY=${config.sops.placeholder."prowlarr/api_key"}\n";
         mode = "0400";
         owner = stack.user;
     };
 
-    # Configarr secrets, consumed via the `!env` tag in config/configarr.yml.
-    # Adding a tracker = one line here + one entry in the YAML.
     sops.templates."configarr.env" = {
         content = ''
             SONARR_API_KEY=${config.sops.placeholder."cross-seed/sonarr_api_key"}
@@ -124,7 +113,6 @@ in {
         owner = stack.user;
     };
 
-    # qbit_manage config: hardlink-aware cleanup of upgraded ("old") torrents.
     sops.templates."qbit-manage.yml" = {
         content = builtins.replaceStrings
             [ "@qbittorrentUser@" "@qbittorrentPassword@" ]
@@ -137,7 +125,6 @@ in {
         owner = stack.user;
     };
 
-    # Tags single-episode torrents so season packs can be searched for later.
     sops.templates."qbt_single_ep_tag.py" = {
         content = builtins.replaceStrings
             [ "@qbittorrentApiKey@" ]
@@ -154,23 +141,17 @@ in {
         uid = stack.uid;
         podConfig = {
             PodName = projectName;
-            # Host resolv.conf points at systemd-resolved's 127.0.0.53, which is
-            # not reachable from inside the container netns. Use Mullvad's
-            # in-tunnel resolver (same as immich and the AI stack).
             DNS = [ "10.64.0.1" ];
-            # Pin uid/gid 1000 to the domain user, or the images' user 1000
-            # lands on a subuid and owns nothing.
             UserNS = "keep-id:uid=1000,gid=1000";
             PublishPort = [
-                "2000:8096"  # jellyfin
-                "2002:5055"  # jellyseerr
-                "2003:7878"  # radarr
-                "2004:8989"  # sonarr
-                "2005:9898"  # sonarr-anime
-                "2006:6767"  # bazarr
-                "2007:9117"  # jackett
-                "2008:2468"  # cross-seed
-                "2009:9696"  # prowlarr
+                "2000:8096"
+                "2002:5055"
+                "2003:7878"
+                "2004:8989"
+                "2005:9898"
+                "2006:6767"
+                "2008:2468"
+                "2009:9696"
             ];
         };
     };
@@ -182,9 +163,6 @@ in {
             File = "${../images/qbittorrent.Dockerfile}";
             SetWorkingDirectory = "${../images}";
         };
-        # The build needs DNS and a registry. At boot it can fire before the link
-        # is up (2026-10-04: "lookup registry-1.docker.io: no such host"), and a
-        # oneshot build would stay failed forever, taking the container with it.
         serviceConfig = {
             Restart = "on-failure";
             RestartSec = 30;
@@ -207,9 +185,6 @@ in {
                 ];
             };
             unitConfig = {
-                # The image comes from the local build above; until it exists the
-                # container fails immediately. Retry forever instead of hitting
-                # systemd's start limit and staying dead (broke on 2026-10-04).
                 StartLimitIntervalSec = 0;
             };
             serviceConfig = {
@@ -229,6 +204,7 @@ in {
                 User = "1000";
                 Image = "docker.io/jellyfin/jellyfin:12.2";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
+                PodmanArgs = [ "--tmpfs" "/cache/transcodes:rw,size=8g,mode=1777" ];
                 Environment = { JELLYFIN_PublishedServerUrl = "http://localhost:8096"; };
                 Volume = [
                     "${cfg.paths.config}/jellyfin:/config"
@@ -247,21 +223,6 @@ in {
                 Image = "docker.io/seerr/seerr:latest";
                 Environment = { LOG_LEVEL = "info"; TZ = cfg.timezone; };
                 Volume = [ "${cfg.paths.config}/jellyseerr:/app/config" ];
-            };
-            serviceConfig.Restart = "always";
-        };
-
-        jackett = {
-            uid = stack.uid;
-            containerConfig = {
-                ContainerName = "jackett";
-                Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/jackett:latest";
-                Environment = lsioEnv;
-                Volume = [
-                    "${cfg.paths.config}/jackett:/config"
-                    "${media}/downloads:/downloads"
-                ];
             };
             serviceConfig.Restart = "always";
         };
@@ -367,17 +328,13 @@ in {
                 Environment = {
                     TZ = cfg.timezone;
                     QBT_RUN = "false";
-                    QBT_SCHEDULE = "1440";  # minutes => daily
+                    QBT_SCHEDULE = "1440";
                     QBT_CONFIG_DIR = "/config";
                     QBT_LOG_LEVEL = "INFO";
                     QBT_SKIP_CLEANUP = "true";
                 };
                 Volume = [
                     "${cfg.paths.config}/qbit-manage:/config"
-                    # Writable: qbit-manage rewrites config.yml to persist new
-                    # defaults on version upgrades. The source is the sops
-                    # template in /run (tmpfs), re-rendered on every activation,
-                    # so nothing persists on disk.
                     "${config.sops.templates."qbit-manage.yml".path}:/config/config.yml"
                     "${media}/downloads:/downloads"
                 ];

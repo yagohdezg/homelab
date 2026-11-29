@@ -15,29 +15,14 @@
 
         nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
 
-        # Quadlet (rootless podman units without Home Manager)
-        quadlet-nix = {
-            url = "github:mirkolenz/quadlet-nix/v1";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
+        quadlet-nix.url = "github:mirkolenz/quadlet-nix/v1";
 
-        # opencode v2. nixpkgs still ships the 1.x line, and the v2 derivation
-        # (built from the upstream flake) provides the `opencode2` binary.
-        #
-        # Keep this input's own nixpkgs pin (no `follows`): the flake's
-        # node_modules fixed-output hash and its bun patches are generated
-        # against the bun/node it pins. Following nixpkgs moves bun and the hash
-        # no longer matches, so the build fails.
         opencode-v2 = {
             url = "github:anomalyco/opencode/v2.0.32";
         };
 
-        # Factory's droid CLI is an unfree prebuilt binary; numtide packages
-        # and updates it daily. Keep its own nixpkgs pin so the binary cache
-        # (cache.numtide.com) can substitute it.
         llm-agents.url = "github:numtide/llm-agents.nix";
 
-        # Third-party agent skills, linked by local/agents/default.nix.
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
     };
 
@@ -50,11 +35,6 @@
         });
     in {
         nixosConfigurations = {
-            # Use nixos-apple-silicon's own pinned nixpkgs so the Asahi kernel
-            # derivation hash matches what its CI builds and pushes to
-            # nixos-apple-silicon.cachix.org; otherwise the hash differs and
-            # switch mac-mini ends up compiling the kernel locally instead of
-            # substituting it from the binary cache.
             mac-mini = nixos-apple-silicon.inputs.nixpkgs.lib.nixosSystem {
                 system = "aarch64-linux";
                 modules = [
@@ -94,6 +74,7 @@
                     ./modules/open-webui.nix
                     ./modules/cv.nix
                     ./modules/food.nix
+                    ./modules/backups.nix
                     ./modules/users.nix
                 ];
             };
