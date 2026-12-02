@@ -13,6 +13,12 @@
         home-manager.url = "github:nix-community/home-manager";
         home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
+        plasma-manager = {
+            url = "github:nix-community/plasma-manager";
+            inputs.nixpkgs.follows = "nixpkgs";
+            inputs.home-manager.follows = "home-manager";
+        };
+
         nixos-vscode-server.url = "github:nix-community/nixos-vscode-server";
 
         quadlet-nix.url = "github:mirkolenz/quadlet-nix/v1";
@@ -26,7 +32,7 @@
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = ./secrets.yaml;
@@ -93,6 +99,31 @@
                     nixos-vscode-server.nixosModules.default
                     ./config.nix
                     ./local/wsl.nix
+                ];
+            };
+
+            laptop = nixpkgs.lib.nixosSystem {
+                system = "x86_64-linux";
+                modules = [
+                    ./config.nix
+                    ./laptop/configuration.nix
+                    sops-nix.nixosModules.sops
+                    {
+                        nixpkgs.overlays = [
+                            (final: prev: {
+                                antigravity-cli = llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-cli;
+                                claude-code = llm-agents.packages.${final.stdenv.hostPlatform.system}.claude-code;
+                            })
+                        ];
+                    }
+                    home-manager.nixosModules.home-manager
+                    {
+                        home-manager.useGlobalPkgs = true;
+                        home-manager.useUserPackages = true;
+                        home-manager.backupFileExtension = "hm-backup";
+                        home-manager.sharedModules = [ plasma-manager.homeModules.plasma-manager ];
+                        home-manager.users.yagohdezg = import ./laptop/home.nix;
+                    }
                 ];
             };
         };

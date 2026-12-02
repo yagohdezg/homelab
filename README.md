@@ -1,17 +1,19 @@
 # Homelab
 
-A NixOS flake for three hosts: `server`, `mac-mini`, and `local` (WSL).
-`docs/architecture.md` describes the wiring; `SECURITY.md` holds the hardening
-backlog.
+A NixOS flake for four hosts: `server`, `mac-mini`, `local` (WSL), and `laptop`
+(hostname `pc`). `docs/architecture.md` describes the wiring; `SECURITY.md` holds
+the hardening backlog.
 
 ## Deploy
 
-The `switch` shell function in `local/wsl.nix` builds and activates a host:
+The `switch` shell function in `local/wsl.nix` and `laptop/home.nix` builds and
+activates a host:
 
 ```bash
 switch server     # nixos-rebuild switch --flake ~/git/homelab#server
 switch mac-mini   # --build-host/--target-host over the WireGuard tunnel
 switch local
+switch laptop
 ```
 
 Read-only checks, no activation:

@@ -5,12 +5,13 @@ this repository.
 
 ## What this repo is
 
-A NixOS flake (`nixos-unstable`) for three hosts: `server` (x86_64), `mac-mini`
-(aarch64 / Apple Silicon), and `local` (WSL). Shared values live in `config.nix`,
-host configs in `homelab/<host>/`, service modules in `modules/`, and secrets are
-managed by **sops-nix** from the age-encrypted `secrets.yaml` (recipients in
-`.sops.yaml`). Background: `docs/architecture.md`, security backlog: `SECURITY.md`,
-operational commands and known issues: `README.md`.
+A NixOS flake (`nixos-unstable`) for four hosts: `server` (x86_64), `mac-mini`
+(aarch64 / Apple Silicon), `local` (WSL), and `laptop` (x86_64, hostname `pc`).
+Shared values live in `config.nix`, host configs in `homelab/<host>/`, `local/`,
+and `laptop/`, service modules in `modules/`, and secrets are managed by
+**sops-nix** from `secrets.yaml` (and `laptop/secrets.yaml` for the laptop,
+recipients in `.sops.yaml`). Background: `docs/architecture.md`, security backlog:
+`SECURITY.md`, operational commands and known issues: `README.md`.
 
 ## Two hard approval gates
 
@@ -51,15 +52,15 @@ value out of a secret file, and never write one into the repo.
 Get explicit user approval before any action that builds-and-activates or otherwise
 changes a host's running configuration, including:
 
-- The `switch <server|mac-mini|local>` shell function in `local/wsl.nix`, the
-  equivalent commands in `docs/architecture.md` and `README.md`, and any raw
-  `nixos-rebuild switch --flake ... --build-host ... --target-host ...` form.
+- The `switch <server|mac-mini|local|laptop>` shell functions in `local/wsl.nix`
+  and `laptop/home.nix`, the equivalent commands in `docs/architecture.md` and
+  `README.md`, and any raw `nixos-rebuild switch --flake ... --build-host ... --target-host ...` form.
 - Any `nixos-rebuild` activation verb: `switch`, `boot`, `test`, `dry-activate`,
   with or without `--flake`, `--target-host`, `--build-host`, or `--sudo`.
 - Equivalent indirect routes: running `nixos-rebuild` over SSH on a host, hand-rolling
   activation with `nix-env`/`systemctl`, other deploy tools (`colmena`, `deploy-rs`),
   or restarting units whose environment is rendered from sops templates.
-- Any local (`local` host / WSL) switch, even though it is the dev machine.
+- Any local (`local` / WSL or `laptop`) switch, even though it is the dev machine.
 
 Read-only evaluation is fine without approval: `nix flake check`, `nix eval`,
 `nixos-rebuild build`, `nixos-rebuild dry-build`, `nix build --dry-run`, and reading

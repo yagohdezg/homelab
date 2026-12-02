@@ -1,4 +1,6 @@
-read -ra TARGET_DIRS <<< "${TARGET_DIRS:?}"
+COLD_MOUNT="${COLD_MOUNT:?}"
+read -ra DISK_ROOTS <<< "${DISK_ROOTS:?}"
+read -ra REL_TARGETS <<< "${REL_TARGETS:?}"
 STATE_DIR="${STATE_DIR:?}"
 WORK_DB="$STATE_DIR/work.duckdb"
 PUBLISHED_DB="$STATE_DIR/inventory.duckdb"
@@ -34,51 +36,82 @@ EOF
 
 flush_pending
 
-existing=()
-shopt -s nullglob
-for pattern in "${TARGET_DIRS[@]}"; do
-    found=0
-    # shellcheck disable=SC2206
-    matches=( $pattern )
-    for dir in "${matches[@]}"; do
-        if [ -d "$dir" ]; then existing+=("$dir"); found=1; fi
-    done
-    [ "$found" = 1 ] || echo "Skipping $pattern: no matching directory" >&2
-done
-shopt -u nullglob
-[ ${#existing[@]} -gt 0 ] || { echo "No target directory exists" >&2; exit 1; }
-
 find_pids=()
 find_chunks=()
 idx=0
-for dir in "${existing[@]}"; do
+for disk in "${DISK_ROOTS[@]}"; do
+    if [ ! -d "$disk" ]; then
+        echo "Disk root missing: $disk" >&2
+        exit 1
+    fi
+
+    disk_dirs=()
+    shopt -s nullglob
+    for rel in "${REL_TARGETS[@]}"; do
+        # shellcheck disable=SC2206
+        matches=( "$disk"/$rel )
+        for dir in "${matches[@]}"; do
+            if [ -d "$dir" ]; then disk_dirs+=("$dir"); fi
+        done
+    done
+    shopt -u nullglob
+
+    if [ ${#disk_dirs[@]} -eq 0 ]; then
+        continue
+    fi
+
     chunk="$WORK_TMP/find.$idx.tsv"
     find_chunks+=("$chunk")
     (
-        find "$dir" -type f -printf '%p\t%i\t%s\t%u\t%g\t%m\t%TF %TT\n' > "$chunk" \
-            || echo "find reported errors in $dir; continuing with what it listed" >&2
+        set -o pipefail
+        find "${disk_dirs[@]}" -type f -printf '%p\t%i\t%s\t%u\t%g\t%m\t%TF %TT\n' \
+            | awk -v prefix="$disk" -v repl="$COLD_MOUNT" 'BEGIN { FS=OFS="\t"; n=length(prefix) }
+                substr($1, 1, n) == prefix { $1 = repl substr($1, n + 1) }
+                { print }' > "$chunk"
     ) &
     find_pids+=("$!")
     idx=$((idx + 1))
 done
+
+[ ${#find_chunks[@]} -gt 0 ] || { echo "No target directory exists under any disk root" >&2; exit 1; }
+
+walk_failed=0
 for pid in "${find_pids[@]}"; do
-    wait "$pid" || true
+    if ! wait "$pid"; then
+        walk_failed=1
+    fi
 done
 cat "${find_chunks[@]}" > "$DISK_STATE"
 
+if [ "$walk_failed" -eq 0 ]; then
+    DELETE_SQL="DELETE FROM file_inventory WHERE path NOT IN (SELECT path FROM disk_state);"
+else
+    echo "One or more disk walks reported errors; skipping deletion of missing paths to preserve inventory" >&2
+    DELETE_SQL=""
+fi
+
 duckdb "$WORK_DB" <<EOF
 $SCHEMA
-CREATE TEMP TABLE disk_state (
+CREATE TEMP TABLE raw_disk_state (
     path VARCHAR, inode UBIGINT, size BIGINT, owner VARCHAR, owner_group VARCHAR,
     permissions VARCHAR, mtime TIMESTAMP
 );
-COPY disk_state FROM '$DISK_STATE' ($TSV);
-DELETE FROM file_inventory WHERE path NOT IN (SELECT path FROM disk_state);
+COPY raw_disk_state FROM '$DISK_STATE' ($TSV);
+CREATE TEMP TABLE disk_state AS
+SELECT path, inode, size, owner, owner_group, permissions, mtime
+FROM raw_disk_state
+QUALIFY row_number() OVER (PARTITION BY path ORDER BY mtime DESC) = 1;
+$DELETE_SQL
+UPDATE file_inventory AS f
+SET inode = d.inode, owner = d.owner, owner_group = d.owner_group, permissions = d.permissions
+FROM disk_state AS d
+WHERE f.path = d.path AND d.mtime = f.mtime AND d.size = f.size
+  AND (f.inode <> d.inode OR f.owner <> d.owner OR f.owner_group <> d.owner_group OR f.permissions <> d.permissions);
 COPY (
     SELECT d.*
     FROM disk_state d
     LEFT JOIN file_inventory f ON d.path = f.path
-    WHERE f.path IS NULL OR d.mtime > f.mtime OR d.inode <> f.inode OR d.size <> f.size
+    WHERE f.path IS NULL OR d.mtime <> f.mtime OR d.size <> f.size
 ) TO '$TO_PROBE' ($TSV);
 EOF
 

@@ -4,16 +4,18 @@ let
     cfg = config.homelab;
     name = "storage-inventory";
 
-    immich = "${cfg.paths.data.cold}/immich";
-    nextcloud = "${cfg.paths.data.cold}/nextcloud/data";
+    diskRoots = [
+        "/mnt/disks/disk1"
+        "/mnt/disks/disk2"
+    ];
 
-    targets = [
-        "${cfg.paths.data.cold}/media"
-        "${immich}/upload"
-        "${immich}/library"
-        "${immich}/profile"
-        "${nextcloud}/*/files"
-        "${nextcloud}/__groupfolders/[0-9]*"
+    relTargets = [
+        "media"
+        "immich/upload"
+        "immich/library"
+        "immich/profile"
+        "nextcloud/data/*/files"
+        "nextcloud/data/__groupfolders/[0-9]*"
     ];
 in {
     users.users.${name} = {
@@ -25,7 +27,9 @@ in {
     systemd.services.${name} = {
         description = "Inventory service data trees into DuckDB";
         environment = {
-            TARGET_DIRS = lib.concatStringsSep " " targets;
+            COLD_MOUNT = cfg.paths.data.cold;
+            DISK_ROOTS = lib.concatStringsSep " " diskRoots;
+            REL_TARGETS = lib.concatStringsSep " " relTargets;
             STATE_DIR = "/var/lib/${name}";
         };
         serviceConfig = {
