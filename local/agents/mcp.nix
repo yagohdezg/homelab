@@ -16,7 +16,7 @@ in {
             command = [
                 "${pkgs.nodejs}/bin/npx" "-y" "@playwright/mcp@latest"
                 "--headless" "--browser" "chromium" "--isolated"
-                "--executable-path" "${homeDirectory}/.nix-profile/bin/chromium"
+                "--executable-path" "${pkgs.chromium}/bin/chromium"
                 "--viewport-size" "1280x800"
                 "--output-dir" "/tmp/opencode/playwright"
             ];

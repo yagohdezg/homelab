@@ -1,6 +1,8 @@
 { osConfig, ... }:
 
 {
+    imports = [ ../local/agents ];
+
     home.username = "yagohdezg";
     home.homeDirectory = "/home/yagohdezg";
     home.stateVersion = "26.05";

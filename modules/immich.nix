@@ -8,6 +8,7 @@ let
     dirs = [
         "${cfg.paths.data.hot}/immich/db"
         "${cfg.paths.cache}/immich/model-cache"
+        "${cfg.paths.cache}/immich/thumbs"
         "${cfg.paths.data.cold}/immich"
     ];
 
@@ -117,7 +118,10 @@ in {
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 PublishPort = [ "2283:2283" ];
-                Volume = [ "${cfg.paths.data.cold}/immich:/data" ];
+                Volume = [
+                    "${cfg.paths.data.cold}/immich:/data"
+                    "${cfg.paths.cache}/immich/thumbs:/data/thumbs"
+                ];
             };
             unitConfig = {
                 Requires = [ "${projectName}-db.service" "${projectName}-redis.service" "${projectName}-machine-learning.service" ];
@@ -154,6 +158,11 @@ in {
         paths = [
             "${cfg.paths.data.cold}/immich"
             "${cfg.paths.data.hot}/immich/dumps"
+        ];
+
+        exclude = [
+            "${cfg.paths.data.cold}/immich/thumbs"
+            "${cfg.paths.data.cold}/immich/encoded-video"
         ];
 
         backupPrepareCommand = ''

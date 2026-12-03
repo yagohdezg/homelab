@@ -1,8 +1,7 @@
 # Homelab
 
 A NixOS flake for four hosts: `server`, `mac-mini`, `local` (WSL), and `laptop`
-(hostname `pc`). `docs/architecture.md` describes the wiring; `SECURITY.md` holds
-the hardening backlog.
+(hostname `pc`). Backlog and planned upgrades are tracked in GitHub Issues.
 
 ## Deploy
 

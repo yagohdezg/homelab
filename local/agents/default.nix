@@ -17,6 +17,14 @@ let
             args = builtins.tail server.command;
         };
 
+    toAgy = server:
+        if server ? url
+        then { inherit (server) url; }
+        else {
+            command = builtins.head server.command;
+            args = builtins.tail server.command;
+        };
+
     opencodeConfig = {
         "$schema" = "https://opencode.ai/config.json";
         model = "openrouter/deepseek/deepseek-v4.1-flash-1017";
@@ -38,6 +46,10 @@ let
         mcpServers = lib.mapAttrs (_: toClaude) mcp.global;
     };
 
+    agyMcp = {
+        mcpServers = lib.mapAttrs (_: toAgy) mcp.global;
+    };
+
     projectServers = {
         "${homeDirectory}/git/homelab" = [ "qbittorrent" ];
         "/mnt/c/Users/yagohdezg/Nextcloud/Documents/study/uni" = [ "mathsupport" ];
@@ -57,6 +69,7 @@ let
 
     opencodeFile = (pkgs.formats.json { }).generate "opencode.json" opencodeConfig;
     claudeMcpFile = (pkgs.formats.json { }).generate "claude-mcp.json" claudeMcp;
+    agyMcpFile = (pkgs.formats.json { }).generate "agy-mcp-config.json" agyMcp;
 
     localSkills = lib.mapAttrs (name: _: ./skills + "/${name}")
         (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
@@ -73,10 +86,11 @@ let
         ++ lib.mapAttrsToList (name: source: lib.nameValuePair "${prefix}/${name}" {
             inherit source;
         }) externalSkills
-    ) [ ".config/opencode/skills" ".claude/skills" ]);
+    ) [ ".config/opencode/skills" ".claude/skills" ".gemini/config/skills" ]);
 in {
     home.file = skillLinks // mcp.files // {
         ".config/opencode/opencode.json".source = opencodeFile;
+        ".gemini/config/mcp_config.json".source = agyMcpFile;
     };
 
     home.activation.claudeMcpServers =
