@@ -61,6 +61,10 @@ scrape_configs:
         labels:
           service: 'server-podman'
           user: 'svc-food'
+      - targets: ['localhost:9892']
+        labels:
+          service: 'server-podman'
+          user: 'svc-romm'
 
   - job_name: 'server-systemd'
     static_configs:

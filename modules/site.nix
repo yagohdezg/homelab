@@ -109,6 +109,7 @@ in {
             open-webui = mkUpstream 3010;
             cv = mkUpstream 3014;
             food = mkUpstream 3016;
+            romm = mkUpstream 3018;
             finance = mkUpstream 4000;
             home-assistant = mkUpstream 5004;
             immich = mkUpstream 2283;
@@ -246,6 +247,21 @@ in {
                     extraConfig = ''
                         ${httpKeepalive}
                         client_max_body_size ${nginxCaps.formClientMaxBodySize};
+                    '';
+                };
+            };
+            "romm" = {
+                serverName = "games.${siteDns}";
+                useACMEHost = siteDns;
+                forceSSL = true;
+                locations."/" = {
+                    proxyPass = "http://romm";
+                    extraConfig = ''
+                        ${wsKeepalive}
+                        client_max_body_size ${nginxCaps.clientMaxBodySize};
+                        proxy_request_buffering off;
+                        proxy_read_timeout 600s;
+                        proxy_send_timeout 600s;
                     '';
                 };
             };

@@ -80,6 +80,7 @@
                     ./modules/open-webui.nix
                     ./modules/cv.nix
                     ./modules/food.nix
+                    ./modules/romm.nix
                     ./modules/backups.nix
                     ./modules/users.nix
                 ];

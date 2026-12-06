@@ -34,6 +34,8 @@ in {
             "${cfg.paths.data.hot}/finance"
             "${cfg.paths.data.hot}/cv/uploads"
             "${cfg.paths.data.hot}/food/media"
+            "${cfg.paths.data.hot}/romm/assets"
+            "${cfg.paths.data.hot}/romm/config"
             "${cfg.paths.data.hot}/open-webui"
             "${cfg.paths.data.hot}/grafana"
             "${cfg.paths.config}/home-assistant"
@@ -66,6 +68,9 @@ in {
             ${pgDump cfg.stacks.finance "finance-db" "sure_user" "finance-db"}
             ${pgDump cfg.stacks.cv "cv-db" "cv" "cv-db"}
             ${pgDump cfg.stacks.food "food-db" "tandoor" "food-db"}
+            ${runuser} -u ${cfg.stacks.romm.user} -- ${envBin} XDG_RUNTIME_DIR=/run/user/${toString cfg.stacks.romm.uid} \
+                ${podman} exec romm-db sh -c 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm' \
+                > "${dumpsDir}/romm-db.sql"
             if [ -f "${cfg.paths.data.hot}/open-webui/webui.db" ]; then
                 ${pkgs.sqlite}/bin/sqlite3 "${cfg.paths.data.hot}/open-webui/webui.db" \
                     ".backup '${dumpsDir}/open-webui.db'"
