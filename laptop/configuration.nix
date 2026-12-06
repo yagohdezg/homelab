@@ -89,6 +89,7 @@
         ssh-to-age
         tor-browser
         vim
+        vlc
         vscode
         wl-clipboard
         xclip
