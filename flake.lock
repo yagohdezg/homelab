@@ -358,6 +358,22 @@
         "type": "github"
       }
     },
+    "private": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796640962,
+        "narHash": "sha256-BmxxKSlFKgjqSlWGACifmz0hn5mNOd2GBhUSeQRgjI4=",
+        "ref": "refs/heads/main",
+        "rev": "0beb33f67c5e2e03a73b0e56119effe4381e360d",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github.com/yagohdezg/homelab-secrets.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/yagohdezg/homelab-secrets.git"
+      }
+    },
     "quadlet-nix": {
       "inputs": {
         "flake-parts": "flake-parts_3"
@@ -387,6 +403,7 @@
         "nixpkgs": "nixpkgs_3",
         "opencode-v2": "opencode-v2",
         "plasma-manager": "plasma-manager",
+        "private": "private",
         "quadlet-nix": "quadlet-nix",
         "rust-skills": "rust-skills",
         "sops-nix": "sops-nix"

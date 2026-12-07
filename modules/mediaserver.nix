@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, private, ... }:
 
 let
     cfg = config.homelab;
@@ -7,31 +7,25 @@ let
     media = "${cfg.paths.data.cold}/media";
     qbitImage = "localhost/qbittorrent-vuetorrent:latest";
     lsioEnv = { PUID = "1000"; PGID = "1000"; TZ = cfg.timezone; };
+    indexerSecrets = lib.listToAttrs (map (name: {
+        name = "prowlarr/indexers/${name}_apikey";
+        value = {};
+    }) cfg.prowlarrIndexers);
+    indexerEnvLines = lib.concatMapStringsSep "\n" (name:
+        "${lib.toUpper name}_APIKEY=${config.sops.placeholder."prowlarr/indexers/${name}_apikey"}"
+    ) cfg.prowlarrIndexers;
 in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 2003 2004 2005 2006 2008 2009 8080 ];
 
-    sops.secrets."prowlarr/api_key" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."prowlarr/indexers/REDACTED_INDEXER_apikey" = {};
-    sops.secrets."cross-seed/sonarr_api_key" = {};
-    sops.secrets."cross-seed/sonarr_anime_api_key" = {};
-    sops.secrets."cross-seed/radarr_api_key" = {};
-    sops.secrets."qbit/username" = {};
-    sops.secrets."qbit/password" = {};
-    sops.secrets."qbit/apikey" = {};
+    sops.secrets = {
+        "prowlarr/api_key" = {};
+        "cross-seed/sonarr_api_key" = {};
+        "cross-seed/sonarr_anime_api_key" = {};
+        "cross-seed/radarr_api_key" = {};
+        "qbit/username" = {};
+        "qbit/password" = {};
+        "qbit/apikey" = {};
+    } // indexerSecrets;
 
     sops.templates."cross-seed.js" = {
         content = builtins.replaceStrings
@@ -93,21 +87,7 @@ in {
             PROWLARR_API_KEY=${config.sops.placeholder."prowlarr/api_key"}
             QBITTORRENT_USER=${config.sops.placeholder."qbit/username"}
             QBITTORRENT_PASSWORD=${config.sops.placeholder."qbit/password"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
-            REDACTED_INDEXER_APIKEY=${config.sops.placeholder."prowlarr/indexers/REDACTED_INDEXER_apikey"}
+            ${indexerEnvLines}
         '';
         mode = "0400";
         owner = stack.user;
@@ -351,7 +331,7 @@ in {
                 Environment = { TZ = cfg.timezone; };
                 EnvironmentFile = [ config.sops.templates."configarr.env".path ];
                 Volume = [
-                    "${../config/configarr.yml}:/app/config/config.yml:ro"
+                    "${private}/configarr.yml:/app/config/config.yml:ro"
                     "${../config/configarr-templates}:/app/templates:ro"
                     "${cfg.paths.config}/configarr:/app/repositories"
                 ];

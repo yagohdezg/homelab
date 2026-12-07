@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NixOS flake (`nixos-unstable`) for `server` (x86_64), `mac-mini` (aarch64), `local` (WSL), and `laptop` (x86_64, hostname `pc`). Shared values in `config.nix`, services in `modules/`, secrets via `sops-nix` (`secrets.yaml`, `laptop/secrets.yaml`).
+NixOS flake (`nixos-unstable`) for `server` (x86_64), `mac-mini` (aarch64), `local` (WSL), and `laptop` (x86_64, hostname `pc`). Shared values in `config.nix`, private config & `sops-nix` secrets in the `private` flake input (`yagohdezg/homelab-secrets`), services in `modules/`.
 
 ## Hard approval gates
 

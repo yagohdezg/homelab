@@ -30,12 +30,17 @@
         llm-agents.url = "github:numtide/llm-agents.nix";
 
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
+
+        private = {
+            url = "git+ssh://git@github.com/yagohdezg/homelab-secrets.git";
+            flake = false;
+        };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, private, ... }:
     let
         sopsModule = ({ ... }: {
-            sops.defaultSopsFile = ./secrets.yaml;
+            sops.defaultSopsFile = "${private}/secrets.yaml";
             sops.defaultSopsFormat = "yaml";
             sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
         });
@@ -43,11 +48,13 @@
         nixosConfigurations = {
             mac-mini = nixos-apple-silicon.inputs.nixpkgs.lib.nixosSystem {
                 system = "aarch64-linux";
+                specialArgs = { inherit private; };
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
                     nixos-apple-silicon.nixosModules.apple-silicon-support
                     ./config.nix
+                    "${private}/private.nix"
                     ./homelab/mac-mini/configuration.nix
                     ./homelab/mac-mini/hardware-configuration.nix
                     ./modules/site.nix
@@ -57,10 +64,12 @@
 
             server = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
+                specialArgs = { inherit private; };
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
                     ./config.nix
+                    "${private}/private.nix"
                     ./homelab/server/configuration.nix
                     ./homelab/server/hardware-configuration.nix
                     quadlet-nix.nixosModules.default
@@ -89,7 +98,7 @@
             local = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
                 specialArgs = {
-                    inherit opencode-v2 llm-agents;
+                    inherit opencode-v2 llm-agents private;
                     skillSources = { inherit rust-skills; };
                 };
                 modules = [
@@ -99,14 +108,17 @@
                     home-manager.nixosModules.home-manager
                     nixos-vscode-server.nixosModules.default
                     ./config.nix
+                    "${private}/private.nix"
                     ./local/wsl.nix
                 ];
             };
 
             laptop = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
+                specialArgs = { inherit private; };
                 modules = [
                     ./config.nix
+                    "${private}/private.nix"
                     ./laptop/configuration.nix
                     sops-nix.nixosModules.sops
                     {

@@ -1,7 +1,11 @@
-{ config, lib, pkgs, skillSources, ... }:
+{ config, lib, pkgs, osConfig, skillSources, ... }:
 let
     homeDirectory = config.home.homeDirectory;
-    mcp = import ./mcp.nix { inherit pkgs homeDirectory; };
+    mcp = import ./mcp.nix {
+        inherit pkgs homeDirectory;
+        dns = osConfig.homelab.dns;
+        serverAddress = osConfig.homelab.wireguard.serverAddress;
+    };
 
     toOpencode = server:
         if server ? url

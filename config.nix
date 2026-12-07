@@ -27,39 +27,6 @@
         };
         timezone = "Europe/Madrid";
 
-        dns = "example.com";
-        acmeEmail = "admin@example.com";
-
-        openssh = {
-            authorizedKeys = [
-                "ssh-ed25519 AAAA... user@host"
-            ];
-        };
-
-        hosts = {
-            mac-mini = {
-                ip = "192.0.2.1";
-                hostName = "mac-mini";
-            };
-            camera = {
-                ip = "192.0.2.4";
-            };
-        };
-
-        wireguard = {
-            subnet = "10.100.0.0/24";
-            macMiniIp = "10.100.0.1/24";
-            macMiniAddress = "10.100.0.1";
-            serverAddress = "10.100.0.5";
-            peers = [
-                { address = "10.100.0.2"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
-                { address = "10.100.0.3"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
-                { address = "10.100.0.4"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
-                { address = "10.100.0.5"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
-                { address = "10.100.0.6"; publicKey = "REDACTED_WG_PUBLIC_KEY"; }
-            ];
-        };
-
         ssh = {
             listenAddress = "0.0.0.0";
         };
@@ -125,9 +92,6 @@
             minecraft = {
                 initMemory = "12G";
                 maxMemory = "12G";
-            };
-            openWebui = {
-                adminEmail = "admin@example.com";
             };
             cv = {
                 port = 3014;

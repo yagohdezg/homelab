@@ -67,7 +67,7 @@ in {
             [
                 cfg.dns
                 config.sops.placeholder."${projectName}/secret_key"
-                cfg.services.openWebui.adminEmail
+                cfg.adminEmail
                 config.sops.placeholder."${projectName}/admin_password"
                 config.sops.placeholder."open-terminal/api_key"
             ]

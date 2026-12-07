@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, private, ... }:
 
 {
     imports = [
@@ -119,7 +119,7 @@
 
     # --- Secrets ---
     sops = {
-        defaultSopsFile = ./secrets.yaml;
+        defaultSopsFile = "${private}/laptop/secrets.yaml";
         defaultSopsFormat = "yaml";
 
         # The whole NixOS activation runs inside the initrd, before switch-root,

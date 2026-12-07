@@ -1,15 +1,15 @@
-{ pkgs, homeDirectory }:
+{ pkgs, homeDirectory, dns, serverAddress }:
 let
     qbtMcp = pkgs.writeShellScript "qbt-mcp-homelab" ''
         set -eu
-        export QBT_URL="http://10.100.0.5:8080"
+        export QBT_URL="http://${serverAddress}:8080"
         export QBT_API_KEY="$(cat ${homeDirectory}/.config/opencode/qbt-api-key)"
         exec ${homeDirectory}/.local/bin/qbt-mcp "$@"
     '';
 in {
     global = {
         cv = {
-            url = "https://cv.example.com/mcp";
+            url = "https://cv.${dns}/mcp";
         };
 
         playwright = {
