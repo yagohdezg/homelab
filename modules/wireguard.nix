@@ -8,12 +8,12 @@ in {
     networking.hosts."${cfg.hosts.mac-mini.ip}" = [ "mac-mini" ];
 
     networking.wireguard.interfaces.wg-hub = {
-        ips = [ "10.100.0.5/32" ];
+        ips = [ "${cfg.wireguard.serverAddress}/32" ];
         privateKeyFile = config.sops.secrets."wireguard/server_private_key".path;
         peers = [{
             publicKey = "REPLACE_WITH_WIREGUARD_PUBLIC_KEY";
             endpoint = "mac-mini:51820";
-            allowedIPs = [ "10.100.0.0/24" ];
+            allowedIPs = [ cfg.wireguard.subnet ];
             persistentKeepalive = 25;
         }];
     };
