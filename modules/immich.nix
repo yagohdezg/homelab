@@ -91,9 +91,12 @@ in {
                 Image = "ghcr.io/immich-app/immich-machine-learning:release-openvino";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 PodmanArgs = [ "--cpus=2" ];
-                Memory = "4g";
+                Memory = "6g";
                 DNS = dns;
-                Environment = { TZ = cfg.timezone; };
+                Environment = {
+                    TZ = cfg.timezone;
+                    MACHINE_LEARNING_MODEL_TTL = "3600";
+                };
                 Volume = [ "${cfg.paths.cache}/immich/model-cache:/cache" ];
             };
             serviceConfig.Restart = "always";
