@@ -11,7 +11,7 @@ in {
         ips = [ "${cfg.wireguard.serverAddress}/32" ];
         privateKeyFile = config.sops.secrets."wireguard/server_private_key".path;
         peers = [{
-            publicKey = "REPLACE_WITH_WIREGUARD_PUBLIC_KEY";
+            publicKey = cfg.wireguard.macMiniPublicKey;
             endpoint = "mac-mini:51820";
             allowedIPs = [ cfg.wireguard.subnet ];
             persistentKeepalive = 25;

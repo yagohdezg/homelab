@@ -26,9 +26,10 @@
             subnet = "10.100.0.0/24";
             macMiniIp = "10.100.0.1/24";
             macMiniAddress = "10.100.0.1";
-            serverAddress = "10.100.0.5";
+            macMiniPublicKey = "REPLACE_WITH_WIREGUARD_PUBLIC_KEY";
+            serverAddress = "10.100.0.2";
             peers = [
-                { address = "10.100.0.5"; publicKey = "REPLACE_WITH_WIREGUARD_PUBLIC_KEY"; }
+                { address = "10.100.0.2"; publicKey = "REPLACE_WITH_WIREGUARD_PUBLIC_KEY"; }
             ];
         };
 
