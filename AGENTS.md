@@ -10,6 +10,7 @@ Always get explicit user approval in the current conversation before:
 
 ## Rules
 
+- **Public repo:** never commit secrets, personal domains/emails, private IPs, tracker names, or unfixed vulnerability details here — put private config/secrets in `yagohdezg/homelab-secrets` and keep security-sensitive issues in that private repo.
 - After every successful deploy (`switch` + verification checks), commit and push to `main` (pull/rebase first if behind).
 - Track backlog, upgrades, and security tasks in GitHub Issues (`gh issue`), not `.md` files.
 - Do not write comments in `.nix` files.
