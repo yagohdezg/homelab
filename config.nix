@@ -24,6 +24,7 @@
             cv = { user = "svc-cv"; uid = 1107; subidStart = 1000000; exporterPort = 9890; };
             food = { user = "svc-food"; uid = 1108; subidStart = 1100000; exporterPort = 9891; };
             romm = { user = "svc-romm"; uid = 1109; subidStart = 1200000; exporterPort = 9892; };
+            files = { user = "svc-files"; uid = 1110; subidStart = 1300000; exporterPort = 9893; };
         };
         timezone = "Europe/Madrid";
 
@@ -103,6 +104,10 @@
             };
             romm = {
                 port = 3018;
+            };
+            opencloud = {
+                port = 3020;
+                version = "9.1.1";
             };
             observability = {
                 retention = "365d";
