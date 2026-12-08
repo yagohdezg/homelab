@@ -107,7 +107,13 @@
             };
             opencloud = {
                 port = 3020;
-                version = "9.1.1";
+                image = "docker.io/opencloudeu/opencloud-rolling";
+                version = "9.2.0";
+                mcp = {
+                    port = 3022;
+                    version = "0.2.0";
+                    sha256 = "848ddaacc2cd3cbe0df3672ab851dd131a595c048ae4dc2f12c79c5c0c7a4553";
+                };
             };
             observability = {
                 retention = "365d";

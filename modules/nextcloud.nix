@@ -106,6 +106,7 @@ in {
                 Image = "docker.io/onlyoffice/documentserver:9.4.0.1";
                 Environment = {
                     JWT_ENABLED = "true";
+                    WOPI_ENABLED = "true";
                     ONLYOFFICE_HTTPS_HSTS_ENABLED = "false";
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];

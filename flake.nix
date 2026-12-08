@@ -91,6 +91,7 @@
                     ./modules/food.nix
                     ./modules/romm.nix
                     ./modules/opencloud.nix
+                    ./modules/opencloud-mcp.nix
                     ./modules/backups.nix
                     ./modules/users.nix
                 ];

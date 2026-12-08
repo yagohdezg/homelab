@@ -7,8 +7,12 @@ let
     projectName = "opencloud";
 
     port = svc.port;
-    image = "docker.io/opencloudeu/opencloud:${svc.version}";
+    image = "${svc.image}:${svc.version}";
     thumbsNet = "${projectName}-thumbnails";
+
+    publicUrl = "https://cloud.${cfg.dns}";
+    officeUrl = "https://office.${cfg.dns}";
+    officeApp = "OnlyOffice";
 
     dataDir = "${cfg.paths.data.hot}/${projectName}";
     configDir = "${dataDir}/config";
@@ -21,6 +25,76 @@ let
         "${pkgs.coreutils}/bin/install -d -m 0750 ${stateDir}/storage"
         "${pkgs.coreutils}/bin/install -d -m 0750 ${usersDir}"
     ];
+
+    self' = "'self'";
+
+    cspFile = pkgs.writeText "opencloud-csp.yaml" (builtins.toJSON {
+        directives = {
+            child-src = [ self' ];
+            connect-src = [
+                self'
+                "blob:"
+                "https://raw.githubusercontent.com/opencloud-eu/awesome-apps/"
+                "${officeUrl}/"
+                "https://tile.openstreetmap.org/"
+            ];
+            default-src = [ "'none'" ];
+            font-src = [ self' ];
+            frame-ancestors = [ self' ];
+            frame-src = [
+                self'
+                "blob:"
+                "https://embed.diagrams.net/"
+                "${officeUrl}/"
+                "https://docs.opencloud.eu"
+            ];
+            img-src = [
+                self'
+                "data:"
+                "blob:"
+                "https://raw.githubusercontent.com/opencloud-eu/awesome-apps/"
+                "https://tile.openstreetmap.org/"
+                "${officeUrl}/"
+            ];
+            manifest-src = [ self' ];
+            media-src = [ self' "blob:" ];
+            object-src = [ self' "blob:" ];
+            script-src = [ self' "'unsafe-inline'" ];
+            style-src = [ self' "'unsafe-inline'" "blob:" ];
+            worker-src = [ self' "blob:" ];
+        };
+    });
+
+    mkMime = mime: ext: name: creatable: {
+        mime_type = mime;
+        extension = ext;
+        inherit name;
+        description = name;
+        icon = "";
+        default_app = officeApp;
+        allow_creation = creatable;
+    };
+
+    appRegistryFile = pkgs.writeText "opencloud-app-registry.yaml" (builtins.toJSON {
+        app_registry.mimetypes = [
+            {
+                mime_type = "application/pdf";
+                extension = "pdf";
+                name = "PDF";
+                description = "PDF document";
+                icon = "";
+                default_app = "";
+                allow_creation = false;
+            }
+            (mkMime "application/vnd.openxmlformats-officedocument.wordprocessingml.document" "docx" "Microsoft Word" true)
+            (mkMime "application/vnd.openxmlformats-officedocument.wordprocessingml.form" "docxf" "Form Document" true)
+            (mkMime "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" "xlsx" "Microsoft Excel" true)
+            (mkMime "application/vnd.openxmlformats-officedocument.presentationml.presentation" "pptx" "Microsoft PowerPoint" true)
+            (mkMime "application/vnd.oasis.opendocument.text" "odt" "OpenDocument" false)
+            (mkMime "application/vnd.oasis.opendocument.spreadsheet" "ods" "OpenSpreadsheet" false)
+            (mkMime "application/vnd.oasis.opendocument.presentation" "odp" "OpenPresentation" false)
+        ];
+    });
 
     logEnv = {
         OC_LOG_LEVEL = "warn";
@@ -94,25 +168,37 @@ in {
                 PublishPort = [ "${toString port}:9200" ];
                 Environment = logEnv // {
                     TZ = cfg.timezone;
-                    OC_URL = "https://cloud.${cfg.dns}";
+                    OC_URL = publicUrl;
                     OC_INSECURE = "false";
                     PROXY_TLS = "false";
                     PROXY_HTTP_ADDR = "0.0.0.0:9200";
                     PROXY_ENABLE_BASIC_AUTH = "false";
+                    PROXY_CSP_CONFIG_FILE_LOCATION = "/etc/opencloud/csp.yaml";
                     IDM_CREATE_DEMO_USERS = "false";
                     FRONTEND_ARCHIVER_MAX_SIZE = "10000000000";
                     FRONTEND_CHECK_FOR_UPDATES = "false";
                     OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "true";
                     OC_ENABLE_GUEST_LINKS = "false";
                     OC_EXCLUDE_RUN_SERVICES = "thumbnails";
+                    OC_ADD_RUN_SERVICES = "collaboration";
                     WEBDAV_THUMBNAILS_GENERATOR_URL = "http://thumbnails:9186";
                     STORAGE_USERS_DRIVER = "posix";
+                    COLLABORATION_WOPI_SRC = publicUrl;
+                    COLLABORATION_APP_NAME = officeApp;
+                    COLLABORATION_APP_PRODUCT = officeApp;
+                    COLLABORATION_APP_ADDR = officeUrl;
+                    COLLABORATION_APP_ICON = "${officeUrl}/web-apps/apps/documenteditor/main/resources/img/favicon.ico";
+                    COLLABORATION_APP_INSECURE = "false";
+                    COLLABORATION_CS3API_DATAGATEWAY_INSECURE = "true";
+                    COLLABORATION_APP_PROOF_DISABLE = "true";
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [
                     "${configDir}:/etc/opencloud"
                     "${stateDir}:/var/lib/opencloud"
                     "${usersDir}:/var/lib/opencloud/storage/users"
+                    "${cspFile}:/etc/opencloud/csp.yaml:ro"
+                    "${appRegistryFile}:/etc/opencloud/app-registry.yaml:ro"
                 ];
             };
             unitConfig = {
