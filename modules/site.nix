@@ -110,7 +110,6 @@ in {
             cv = mkUpstream 3014;
             food = mkUpstream 3016;
             romm = mkUpstream 3018;
-            anki = mkUpstream config.homelab.services.anki.port;
             finance = mkUpstream 4000;
             home-assistant = mkUpstream 5004;
             immich = mkUpstream 2283;
@@ -261,20 +260,6 @@ in {
                         ${wsKeepalive}
                         client_max_body_size ${nginxCaps.clientMaxBodySize};
                         proxy_request_buffering off;
-                        proxy_read_timeout 600s;
-                        proxy_send_timeout 600s;
-                    '';
-                };
-            };
-            "anki" = {
-                serverName = "anki.${siteDns}";
-                useACMEHost = siteDns;
-                forceSSL = true;
-                locations."/" = {
-                    proxyPass = "http://anki";
-                    extraConfig = ''
-                        ${httpKeepalive}
-                        client_max_body_size ${toString config.homelab.services.anki.maxSyncPayloadMegs}M;
                         proxy_read_timeout 600s;
                         proxy_send_timeout 600s;
                     '';

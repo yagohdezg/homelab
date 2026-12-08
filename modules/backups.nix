@@ -36,7 +36,6 @@ in {
             "${cfg.paths.data.hot}/food/media"
             "${cfg.paths.data.hot}/romm/assets"
             "${cfg.paths.data.hot}/romm/config"
-            "/var/lib/private/anki-sync-server"
             "${cfg.paths.data.hot}/open-webui"
             "${cfg.paths.data.hot}/grafana"
             "${cfg.paths.config}/home-assistant"

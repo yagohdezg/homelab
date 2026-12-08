@@ -104,11 +104,6 @@
             romm = {
                 port = 3018;
             };
-            anki = {
-                port = 3020;
-                users = [ "yagohdezg" ];
-                maxSyncPayloadMegs = 500;
-            };
             observability = {
                 retention = "365d";
             };

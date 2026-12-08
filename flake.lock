@@ -355,11 +355,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1796672125,
-        "narHash": "sha256-a9BCPPQl7nBZNjXRUuP7H6isOJn5qLcbgFAB5YluDWY=",
+        "lastModified": 1796672695,
+        "narHash": "sha256-Bo8fo58wRL8AGiroI4zkNvuKGdMMC0o5hHuniQo8qpM=",
         "ref": "refs/heads/main",
-        "rev": "aa4bdfdb770a27b91acb65cb80529adf47322164",
-        "revCount": 3,
+        "rev": "1417becbc1fb6c5778b98f225aa439fc835c1ddd",
+        "revCount": 4,
         "type": "git",
         "url": "ssh://git@github.com/yagohdezg/homelab-secrets.git"
       },

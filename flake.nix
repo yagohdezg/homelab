@@ -90,7 +90,6 @@
                     ./modules/cv.nix
                     ./modules/food.nix
                     ./modules/romm.nix
-                    ./modules/anki.nix
                     ./modules/backups.nix
                     ./modules/users.nix
                 ];
