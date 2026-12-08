@@ -74,10 +74,11 @@ in {
                 ContainerName = "${projectName}-db";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "db" ];
-                Image = "docker.io/library/mariadb:11.7.2";
+                Image = "docker.io/library/mariadb:11.8.10";
                 Environment = {
                     MYSQL_DATABASE = "ncdb";
                     MYSQL_USER = "nextcloud";
+                    MARIADB_AUTO_UPGRADE = "1";
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
                 Volume = [ "${cfg.paths.data.hot}/nextcloud/db:/var/lib/mysql" ];
@@ -102,7 +103,7 @@ in {
                 ContainerName = "${projectName}-onlyoffice";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "onlyoffice" ];
-                Image = "docker.io/onlyoffice/documentserver:9.4.0";
+                Image = "docker.io/onlyoffice/documentserver:9.4.0.1";
                 Environment = {
                     JWT_ENABLED = "true";
                     ONLYOFFICE_HTTPS_HSTS_ENABLED = "false";
@@ -119,7 +120,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}";
                 Network = [ "${projectName}.network" ];
-                Image = "docker.io/library/nextcloud:33.0.10";
+                Image = "docker.io/library/nextcloud:34.0.6";
                 UserNS = "keep-id:uid=33,gid=33";
                 Sysctl = [ "net.ipv4.ip_unprivileged_port_start=0" ];
                 Environment = {

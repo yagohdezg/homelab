@@ -182,7 +182,7 @@ in {
                 ContainerName = "jellyfin";
                 Pod = [ "${projectName}.pod" ];
                 User = "1000";
-                Image = "docker.io/jellyfin/jellyfin:12.2";
+                Image = "docker.io/jellyfin/jellyfin:12.4";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 PodmanArgs = [ "--tmpfs" "/cache/transcodes:rw,size=8g,mode=1777" ];
                 Environment = { JELLYFIN_PublishedServerUrl = "http://localhost:8096"; };
