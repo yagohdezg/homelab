@@ -5,6 +5,7 @@
         ./hardware-configuration.nix
         ./modules/desktop.nix
         ./modules/airpods.nix
+        ./modules/monodrive.nix
     ];
 
     # --- Boot: UEFI + systemd-boot on the ESP ---
