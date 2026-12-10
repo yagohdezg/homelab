@@ -3,6 +3,13 @@
 let
     cfg = config.homelab;
     name = "storage-inventory";
+    textfileDir = "/var/lib/prometheus-node-exporter-textfile";
+
+    inventoryMetrics = pkgs.writeShellApplication {
+        name = "storage-inventory-metrics";
+        runtimeInputs = [ pkgs.duckdb pkgs.coreutils ];
+        text = builtins.readFile ../scripts/storage-inventory-metrics.sh;
+    };
 
     diskRoots = [
         "/mnt/disks/disk1"
@@ -31,6 +38,7 @@ in {
             DISK_ROOTS = lib.concatStringsSep " " diskRoots;
             REL_TARGETS = lib.concatStringsSep " " relTargets;
             STATE_DIR = "/var/lib/${name}";
+            TEXTFILE_DIR = textfileDir;
         };
         serviceConfig = {
             Type = "oneshot";
@@ -41,10 +49,14 @@ in {
                 runtimeInputs = [ pkgs.duckdb pkgs.ffmpeg-headless pkgs.findutils pkgs.coreutils pkgs.gawk pkgs.gnugrep ];
                 text = builtins.readFile ../scripts/storage-inventory.sh;
             });
+            ExecStopPost = [
+                "+${inventoryMetrics}/bin/storage-inventory-metrics /var/lib/${name}/inventory.duckdb"
+            ];
             AmbientCapabilities = [ "CAP_DAC_READ_SEARCH" ];
             CapabilityBoundingSet = [ "CAP_DAC_READ_SEARCH" ];
             StateDirectory = name;
             StateDirectoryMode = "0755";
+            ReadWritePaths = [ textfileDir ];
             UMask = "0022";
             Nice = 19;
             IOSchedulingClass = "idle";

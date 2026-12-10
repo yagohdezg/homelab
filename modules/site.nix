@@ -7,7 +7,9 @@ let
     pythonEnv = pkgs.python3.withPackages (ps: [ ps.requests ]);
 
     dnsSites = lib.unique (
-        lib.mapAttrsToList (_: vh: vh.serverName) config.services.nginx.virtualHosts
+        lib.filter (s: s != null && s != "localhost") (
+            lib.mapAttrsToList (_: vh: vh.serverName) config.services.nginx.virtualHosts
+        )
     );
 
     mkUpstream = port: {
@@ -65,6 +67,14 @@ in {
 
     networking.firewall.allowedTCPPorts = [ 80 443 ];
     networking.firewall.allowedUDPPorts = [ 51820 ];
+    networking.firewall.interfaces.wg0.allowedTCPPorts = [ 9113 ];
+
+    services.prometheus.exporters.nginx = {
+        enable = true;
+        port = 9113;
+        listenAddress = "0.0.0.0";
+        scrapeUri = "http://127.0.0.1/nginx_status";
+    };
 
     security.acme = {
         acceptTerms = true;
@@ -80,6 +90,7 @@ in {
 
     services.nginx = {
         enable = true;
+        statusPage = true;
         recommendedOptimisation = true;
         recommendedGzipSettings = true;
         recommendedProxySettings = true;
@@ -110,7 +121,13 @@ in {
             cv = mkUpstream 3014;
             food = mkUpstream 3016;
             romm = mkUpstream 3018;
-            opencloud = mkUpstream 3020;
+            opencloud = {
+                servers."${serverIp}:3020" = {};
+                extraConfig = ''
+                    keepalive 32;
+                    keepalive_requests 100000;
+                '';
+            };
             finance = mkUpstream 4000;
             home-assistant = mkUpstream 5004;
             immich = mkUpstream 2283;
@@ -252,9 +269,13 @@ in {
                 };
             };
             "opencloud" = {
-                serverName = "cloud.${siteDns}";
+                serverName = "files.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                extraConfig = ''
+                    keepalive_requests 1000000;
+                    keepalive_timeout 1d;
+                '';
                 locations."/" = {
                     proxyPass = "http://opencloud";
                     extraConfig = ''

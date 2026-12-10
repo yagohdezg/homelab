@@ -38,7 +38,6 @@ in {
             "${cfg.paths.data.hot}/romm/config"
             "${cfg.paths.data.hot}/open-webui"
             "${cfg.paths.data.hot}/opencloud"
-            "${cfg.paths.data.cold}/opencloud"
             "${cfg.paths.data.hot}/grafana"
             "${cfg.paths.config}/home-assistant"
             "${cfg.paths.config}/frigate"

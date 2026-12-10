@@ -2,6 +2,12 @@
 
 let
     cfg = config.homelab;
+    textfileDir = "/var/lib/prometheus-node-exporter-textfile";
+    fail2banMetrics = pkgs.writeShellApplication {
+        name = "fail2ban-metrics";
+        runtimeInputs = [ pkgs.fail2ban pkgs.gnused pkgs.findutils pkgs.coreutils ];
+        text = builtins.readFile ../../scripts/fail2ban-metrics.sh;
+    };
 in {
     boot.loader.systemd-boot = {
         enable = true;
@@ -32,7 +38,7 @@ in {
     time.timeZone = cfg.timezone;
     networking.useDHCP = lib.mkDefault true;
     networking.firewall.allowedTCPPorts = [ 22 ];
-    networking.firewall.interfaces.wg0.allowedTCPPorts = [ 9100 ];
+    networking.firewall.interfaces.wg0.allowedTCPPorts = [ 9100 9586 ];
 
     networking.nat = {
         enable = true;
@@ -132,11 +138,47 @@ in {
         uv python3
     ];
 
-    services.prometheus.exporters.node = {
-        enable = true;
-        port = 9100;
-        listenAddress = "0.0.0.0";
-        enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
+    systemd.tmpfiles.rules = [
+        "d ${textfileDir} 0755 root root -"
+    ];
+
+    systemd.services.fail2ban-metrics = {
+        description = "Export fail2ban metrics to node_exporter textfile collector";
+        after = [ "fail2ban.service" ];
+        environment = {
+            TEXTFILE_DIR = textfileDir;
+        };
+        serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${fail2banMetrics}/bin/fail2ban-metrics";
+        };
+    };
+
+    systemd.timers.fail2ban-metrics = {
+        description = "Export fail2ban metrics every minute";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnBootSec = "1min";
+            OnUnitActiveSec = "1min";
+        };
+    };
+
+    services.prometheus.exporters = {
+        node = {
+            enable = true;
+            port = 9100;
+            listenAddress = "0.0.0.0";
+            enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" "textfile" ];
+            extraFlags = [ "--collector.textfile.directory=${textfileDir}" ];
+        };
+
+        wireguard = {
+            enable = true;
+            port = 9586;
+            listenAddress = "0.0.0.0";
+            latestHandshakeDelay = true;
+            withRemoteIp = false;
+        };
     };
 
     documentation.enable = false;

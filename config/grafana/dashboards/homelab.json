@@ -2,985 +2,466 @@
   "annotations": {
     "list": [
       {
-        "query": {
-          "kind": "DataQuery",
-          "group": "grafana",
-          "version": "v0",
-          "datasource": {
-            "name": "-- Grafana --"
-          },
-          "spec": {}
-        },
+        "builtIn": true,
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
         "name": "Annotations & Alerts",
-        "builtIn": true
+        "query": {
+          "datasource": {
+            "name": "-- Grafana --"
+          },
+          "group": "grafana",
+          "kind": "DataQuery",
+          "spec": {},
+          "version": "v0"
+        }
       }
     ]
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
+  "graphTooltip": 1,
   "links": [],
   "panels": [
     {
-      "id": 3,
-      "type": "gauge",
-      "title": "Storage",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "disableTextWrap": false,
-          "editorMode": "code",
-          "expr": "100*(\r\n    1 - node_filesystem_avail_bytes{\r\n        fstype!~\"tmpfs|overlay\",mountpoint=~\"/storage\"\r\n    }\r\n    /\r\n    node_filesystem_size_bytes{\r\n        fstype!~\"tmpfs|overlay\",mountpoint=~\"/storage\"\r\n    }\r\n)",
-          "fullMetaSearch": false,
-          "includeNullMetadata": true,
-          "interval": "",
-          "legendFormat": "__auto",
-          "range": true,
-          "useBackend": false
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 5,
-        "h": 7
-      },
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "panels": [],
+      "title": "Overview & Alerts",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Time since last boot for each host.",
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
+          "color": { "mode": "thresholds" },
           "thresholds": {
-            "mode": "percentage",
+            "mode": "absolute",
             "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 60,
-                "color": "#EAB839"
-              },
-              {
-                "value": 80,
-                "color": "red"
-              }
+              { "color": "orange", "value": 0 },
+              { "color": "green", "value": 3600 }
             ]
           },
-          "color": {
-            "mode": "thresholds"
-          }
+          "unit": "s"
         },
         "overrides": []
       },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 101,
+      "links": [],
       "options": {
-        "barShape": "flat",
-        "barWidthFactor": 0.54,
-        "effects": {
-          "barGlow": false,
-          "centerGlow": false,
-          "gradient": false
-        },
-        "endpointMarker": "point",
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "segmentCount": 63,
-        "segmentSpacing": 0.3,
-        "shape": "gauge",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto",
-        "sparkline": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
         "textMode": "auto"
       },
-      "links": []
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "time() - node_boot_time_seconds{job=~\"server|mac-mini\"}",
+          "legendFormat": "{{job}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Host Uptime",
+      "type": "stat"
     },
     {
-      "id": 4,
-      "type": "timeseries",
-      "title": "BandWidth",
-      "description": "Transmit rate per job. Dashed red line = contract cap: 600 Mbps = 75 MB/s (75,000,000 B/s). Y-axis is pinned to 0-80 MB/s with soft limits so the cap line stays visible; it expands automatically if traffic goes above 80 MB/s. Series sum every non-loopback/non-docker interface, so LAN or WireGuard traffic can pass the line without filling the WAN link.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Prometheus scrape targets currently up vs down.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": 0 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Down" },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": 0 },
+                    { "color": "red", "value": 1 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 102,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
       },
       "targets": [
         {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
-          "expr": "sum by (job) (\r\n  rate(node_network_transmit_bytes_total{device!~\"lo|docker.*|veth.*|br.*\"}[5m])\r\n)\r\n",
-          "legendFormat": "{{job}}",
-          "range": true
+          "expr": "sum(up)",
+          "legendFormat": "Up",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "count(up == 0) or vector(0)",
+          "legendFormat": "Down",
+          "range": true,
+          "refId": "B"
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
+      "title": "Scrape Targets",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Rootless Podman containers running vs stopped/exited (excluding oneshot configarr).",
       "fieldConfig": {
         "defaults": {
-          "unit": "Bps",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": 0 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Stopped" },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": 0 },
+                    { "color": "red", "value": 1 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 103,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "count(podman_container_state{name!=\"\"} == 2)",
+          "legendFormat": "Running",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "count(podman_container_state{name!=\"\",name!=\"configarr\"} != 2) or vector(0)",
+          "legendFormat": "Stopped",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Containers",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Eaton UPS power state from NUT.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            {
+              "options": {
+                "0": { "color": "red", "index": 0, "text": "ON BATTERY" },
+                "1": { "color": "green", "index": 1, "text": "ONLINE" }
+              },
+              "type": "value"
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 75000000,
-                "color": "red"
-              }
+              { "color": "red", "value": 0 },
+              { "color": "green", "value": 1 }
             ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "dashed"
-            },
-            "axisSoftMin": 0,
-            "axisSoftMax": 80000000
           }
         },
         "overrides": []
       },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "id": 104,
+      "links": [],
       "options": {
-        "annotations": {
-          "clustering": -1,
-          "multiLane": false
-        },
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "RAM % Usage",
-      "description": "Three views of the same physical RAM. \"used (kernel)\" = 1 - MemAvailable/MemTotal (the original panel). \"used excl. cache/tmpfs\" is the number htop prints (total - free - buffers - cache - reclaimable slab). The gap between the two lines is reclaimable cache plus tmpfs. \"tmpfs/shmem\" is tmpfs (e.g. mac-mini /tmp) and shared memory, which htop counts as cache. On the mac-mini this is why the kernel view reads far higher than htop: ~2 GiB of /tmp lives in RAM, not swap. Swap has its own panel below.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value"
       },
       "targets": [
         {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
-          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
-          "legendFormat": "used (kernel) {{job}}",
-          "range": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "100 * (1 - (node_memory_MemFree_bytes + node_memory_Buffers_bytes + node_memory_Cached_bytes + node_memory_SReclaimable_bytes) / node_memory_MemTotal_bytes)",
-          "legendFormat": "used excl. cache/tmpfs {{job}}",
-          "range": true
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "100 * (node_memory_Shmem_bytes / node_memory_MemTotal_bytes)",
-          "legendFormat": "tmpfs/shmem {{job}}",
-          "range": true
+          "expr": "network_ups_tools_ups_status{flag=\"OL\"}",
+          "legendFormat": "UPS",
+          "range": true,
+          "refId": "A"
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 7,
-        "w": 12,
-        "h": 8
-      },
+      "title": "UPS Status",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "UPS battery charge and estimated runtime remaining.",
       "fieldConfig": {
         "defaults": {
-          "min": 0,
-          "max": 100,
+          "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [
+            "steps": [{ "color": "green", "value": 0 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Charge" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
               {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 80,
-                "color": "red"
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": 0 },
+                    { "color": "#EAB839", "value": 50 },
+                    { "color": "green", "value": 80 }
+                  ]
+                }
               }
             ]
           },
-          "color": {
-            "mode": "palette-classic"
+          {
+            "matcher": { "id": "byName", "options": "Runtime" },
+            "properties": [
+              { "id": "unit", "value": "s" },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": 0 },
+                    { "color": "#EAB839", "value": 300 },
+                    { "color": "green", "value": 600 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "id": 105,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "network_ups_tools_battery_charge",
+          "legendFormat": "Charge",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "network_ups_tools_battery_runtime",
+          "legendFormat": "Runtime",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "UPS Battery & Runtime",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Public HTTPS endpoints passing blackbox probes and minimum TLS certificate days left.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": 0 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Cert Min" },
+            "properties": [
+              { "id": "unit", "value": "d" },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": 0 },
+                    { "color": "#EAB839", "value": 14 },
+                    { "color": "green", "value": 30 }
+                  ]
+                }
+              }
+            ]
           },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
+          {
+            "matcher": { "id": "byName", "options": "Down" },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": 0 },
+                    { "color": "red", "value": 1 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "id": 106,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum(probe_success{job=\"blackbox-http\"})",
+          "legendFormat": "Up",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "count(probe_success{job=\"blackbox-http\"} == 0) or vector(0)",
+          "legendFormat": "Down",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "min((probe_ssl_earliest_cert_expiry{job=\"blackbox-http\"} - time()) / 86400)",
+          "legendFormat": "Cert Min",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Public Endpoints",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Used space across root filesystems, mergerfs /storage, and individual cold HDDs (disk1/disk2).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "#EAB839", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
           },
           "unit": "percent"
         },
         "overrides": []
       },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 5 },
+      "id": 3,
+      "links": [],
       "options": {
-        "annotations": {
-          "clustering": -1,
-          "multiLane": false
-        },
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 6,
-      "type": "timeseries",
-      "title": "CPU %",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
+        "displayMode": "lcd",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
       },
       "targets": [
         {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
-          "expr": "100 * (1 - avg by (job) (\r\n  rate(node_cpu_seconds_total{mode=\"idle\"}[5m])\r\n))",
-          "legendFormat": "{{job}}",
-          "range": true
+          "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"})",
+          "legendFormat": "{{job}} {{mountpoint}}",
+          "range": true,
+          "refId": "A"
         }
       ],
-      "gridPos": {
-        "x": 12,
-        "y": 7,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 80,
-                "color": "red"
-              }
-            ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "annotations": {
-          "clustering": -1,
-          "multiLane": false
-        },
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "links": []
+      "title": "Storage",
+      "type": "bargauge"
     },
     {
-      "id": 9,
-      "type": "barchart",
-      "title": "Power Usage",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "(avg_over_time(network_ups_tools_ups_load[1h]) * 7.5) / 1000",
-          "interval": "1h",
-          "legendFormat": "{{job}}",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "kwatth",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 80,
-                "color": "red"
-              }
-            ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "fillOpacity": 80,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineWidth": 1,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "fieldMinMax": false
-        },
-        "overrides": []
-      },
-      "options": {
-        "barRadius": 0,
-        "barWidth": 0.97,
-        "fullHighlight": false,
-        "groupWidth": 0.7,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "orientation": "auto",
-        "showValue": "never",
-        "stacking": "none",
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 100
-      },
-      "links": []
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "AVG CPU Temp",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "avg by (job) (node_hwmon_temp_celsius)",
-          "legendFormat": "__auto",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 80,
-                "color": "red"
-              }
-            ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "annotations": {
-          "clustering": -1,
-          "multiLane": false
-        },
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 11,
-      "type": "heatmap",
-      "title": "CPU per service",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "sum by (unit) (rate(namedprocess_namegroup_cpu_seconds_total{unit!=\"\"}[5m])) > 0.2",
-          "legendFormat": "__auto",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 15,
-        "w": 12,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "scaleDistribution": {
-              "type": "linear"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "calculate": false,
-        "cellGap": 1,
-        "color": {
-          "exponent": 0.5,
-          "fill": "dark-orange",
-          "mode": "scheme",
-          "reverse": false,
-          "scale": "exponential",
-          "scheme": "Spectral",
-          "steps": 16
-        },
-        "exemplars": {
-          "color": "rgba(255,0,255,0.7)"
-        },
-        "filterValues": {
-          "le": 1e-09
-        },
-        "legend": {
-          "placement": "bottom",
-          "show": true
-        },
-        "rowsFrame": {
-          "layout": "auto"
-        },
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": false
-        },
-        "yAxis": {
-          "axisPlacement": "left",
-          "reverse": false,
-          "unit": "bytes"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 12,
-      "type": "heatmap",
-      "title": "RAM per service",
-      "description": "Container memory comes from cgroups (podman_container_mem_usage_bytes), so shared pages are counted once. Non-container services come from the process exporter summed RSS, excluding container payloads; that sum can over-report services sharing a large buffer pool (e.g. Postgres).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "(sum by (name) (podman_container_mem_usage_bytes{name!=\"\"}) or sum by (name) (label_replace(namedprocess_namegroup_memory_bytes{memtype=\"resident\", unit!=\"\", groupname!~\".*libpod-payload.*\"}, \"name\", \"$1\", \"unit\", \"(.+)\"))) > 520093696",
-          "legendFormat": "__auto",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 15,
-        "w": 12,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "decbytes",
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "scaleDistribution": {
-              "type": "linear"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "calculate": false,
-        "cellGap": 1,
-        "color": {
-          "exponent": 0.5,
-          "fill": "dark-orange",
-          "mode": "scheme",
-          "reverse": false,
-          "scale": "exponential",
-          "scheme": "Spectral",
-          "steps": 16
-        },
-        "exemplars": {
-          "color": "rgba(255,0,255,0.7)"
-        },
-        "filterValues": {
-          "le": 1e-09
-        },
-        "legend": {
-          "placement": "bottom",
-          "show": true
-        },
-        "rowsFrame": {
-          "layout": "auto"
-        },
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": false
-        },
-        "yAxis": {
-          "axisPlacement": "left",
-          "reverse": false,
-          "unit": "bytes"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 13,
-      "type": "stat",
-      "title": "Drive Health",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "smartctl_device_attribute{attribute_name=\"Reallocated_Sector_Ct\",attribute_value_type=\"raw\"}",
-          "legendFormat": "{{device}}",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 7
-      },
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "max": 1,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 1,
-                "color": "red"
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "links": []
-    },
-    {
-      "id": 14,
-      "type": "heatmap",
-      "title": "Bandwidth heatmap",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "sum by (name) (rate(podman_container_net_output_total{pod_name=\"\"}[5m])) * 8 > 1000000",
-          "legendFormat": "__auto",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "scaleDistribution": {
-              "type": "linear"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "calculate": false,
-        "cellGap": 1,
-        "cellValues": {
-          "unit": "binBps"
-        },
-        "color": {
-          "exponent": 0.5,
-          "fill": "dark-orange",
-          "mode": "scheme",
-          "reverse": false,
-          "scale": "exponential",
-          "scheme": "Spectral",
-          "steps": 64
-        },
-        "exemplars": {
-          "color": "rgba(255,0,255,0.7)"
-        },
-        "filterValues": {
-          "le": 1e-09
-        },
-        "legend": {
-          "placement": "bottom",
-          "show": true
-        },
-        "rowsFrame": {
-          "layout": "auto"
-        },
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": false
-        },
-        "yAxis": {
-          "axisPlacement": "left",
-          "reverse": false,
-          "unit": "Bps"
-        }
-      },
-      "links": []
-    },
-    {
+      "datasource": { "type": "datasource", "uid": "-- Grafana --" },
+      "description": "Grafana-managed alerts. Healthy rules show as Normal.",
+      "gridPos": { "h": 7, "w": 10, "x": 8, "y": 5 },
       "id": 15,
-      "type": "alertlist",
-      "title": "Alerts",
-      "gridPos": {
-        "x": 5,
-        "y": 0,
-        "w": 11,
-        "h": 7
-      },
-      "datasource": {
-        "type": "datasource",
-        "uid": "-- Grafana --"
-      },
-      "targets": [],
       "options": {
         "alertInstanceLabelFilter": "",
         "alertName": "",
@@ -988,7 +469,7 @@
         "datasource": "-- Grafana --",
         "groupBy": [],
         "groupMode": "default",
-        "maxItems": 10,
+        "maxItems": 25,
         "showInactiveAlerts": false,
         "showSearchInput": true,
         "sortOrder": 1,
@@ -996,14 +477,8 @@
         "statThresholds": {
           "mode": "absolute",
           "steps": [
-            {
-              "color": "green",
-              "value": 0
-            },
-            {
-              "color": "red",
-              "value": 80
-            }
+            { "color": "green", "value": 0 },
+            { "color": "red", "value": 80 }
           ]
         },
         "statValueMappings": [],
@@ -1017,118 +492,1684 @@
         },
         "viewMode": "list"
       },
-      "description": "Grafana-managed alerts. Healthy rules show as Normal."
+      "targets": [],
+      "title": "Alerts",
+      "type": "alertlist"
     },
     {
-      "id": 16,
-      "type": "timeseries",
-      "title": "Swap % Usage",
-      "description": "Swap in use as % of swap total. On server this is the disk swap partition; on mac-mini it is zram, so its contents are compressed and live in RAM.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "af606pou8bi0we"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "af606pou8bi0we"
-          },
-          "editorMode": "code",
-          "expr": "100 * (1 - (node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes))",
-          "legendFormat": "{{job}}",
-          "range": true
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 12,
-        "h": 8
-      },
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Overall SMART health status across SATA HDDs and NVMe drives.",
       "fieldConfig": {
         "defaults": {
-          "min": 0,
-          "max": 100,
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            {
+              "options": {
+                "0": { "color": "red", "index": 0, "text": "FAIL" },
+                "1": { "color": "green", "index": 1, "text": "PASS" }
+              },
+              "type": "value"
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              {
-                "value": 0,
-                "color": "green"
-              },
-              {
-                "value": 80,
-                "color": "red"
-              }
+              { "color": "red", "value": 0 },
+              { "color": "green", "value": 1 }
             ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 6, "x": 18, "y": 5 },
+      "id": 13,
+      "links": [],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "smartctl_device_smart_status",
+          "legendFormat": "{{device}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Drive Health (SMART)",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+      "id": 200,
+      "panels": [],
+      "title": "Compute, GPU & Containers",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Three views of physical RAM: used (kernel) = 1 - MemAvailable/MemTotal, used excl. cache/tmpfs (htop style), and tmpfs/shmem.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
           "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
             "drawStyle": "line",
             "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
             "lineInterpolation": "linear",
             "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
             "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 80 }
+            ]
           },
           "unit": "percent"
         },
         "overrides": []
       },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "id": 5,
+      "links": [],
       "options": {
-        "annotations": {
-          "clustering": -1,
-          "multiLane": false
-        },
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
       },
-      "links": []
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+          "legendFormat": "used (kernel) {{job}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (1 - (node_memory_MemFree_bytes + node_memory_Buffers_bytes + node_memory_Cached_bytes + node_memory_SReclaimable_bytes) / node_memory_MemTotal_bytes)",
+          "legendFormat": "used excl. cache/tmpfs {{job}}",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (node_memory_Shmem_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "tmpfs/shmem {{job}}",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "RAM % Usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Total CPU utilization and IOWait per host.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "id": 6,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (1 - avg by (job) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))",
+          "legendFormat": "total {{job}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * avg by (job) (rate(node_cpu_seconds_total{mode=\"iowait\"}[5m]))",
+          "legendFormat": "iowait {{job}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "CPU % & IOWait",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Swap in use as % of swap total. On server this combines high-priority zram (priority 100) and the disk swap partition; on mac-mini it is zram.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 21 },
+      "id": 16,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (1 - (node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes))",
+          "legendFormat": "{{job}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Swap % Usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Average hwmon temperature per host.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 21 },
+      "id": 10,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "avg by (job) (node_hwmon_temp_celsius)",
+          "legendFormat": "{{job}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "AVG CPU Temp",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Intel iGPU hardware engine utilization (Render/3D, Video, VideoEnhance, Blitter) used by Jellyfin, Immich OpenVINO, and Frigate.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 21 },
+      "id": 201,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "intel_gpu_engine_busy_percent",
+          "legendFormat": "{{engine}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Intel iGPU Utilization",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Container memory comes from cgroups (podman_container_mem_usage_bytes), so shared pages are counted once. Non-container services come from the process exporter summed RSS, excluding container payloads; that sum can over-report services sharing a large buffer pool (e.g. Postgres).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "scaleDistribution": { "type": "linear" }
+          },
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 29 },
+      "id": 12,
+      "links": [],
+      "options": {
+        "calculate": false,
+        "cellGap": 1,
+        "color": {
+          "exponent": 0.5,
+          "fill": "dark-orange",
+          "mode": "scheme",
+          "reverse": false,
+          "scale": "exponential",
+          "scheme": "Spectral",
+          "steps": 16
+        },
+        "exemplars": { "color": "rgba(255,0,255,0.7)" },
+        "filterValues": { "le": 1e-09 },
+        "legend": { "placement": "bottom", "show": true },
+        "rowsFrame": { "layout": "auto" },
+        "tooltip": { "mode": "single", "yHistogram": false },
+        "yAxis": { "axisPlacement": "left", "reverse": false, "unit": "bytes" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "(sum by (name) (podman_container_mem_usage_bytes{name!=\"\"}) or sum by (name) (label_replace(namedprocess_namegroup_memory_bytes{memtype=\"resident\", unit!=\"\", groupname!~\".*libpod-payload.*\"}, \"name\", \"$1\", \"unit\", \"(.+)\"))) > 520093696",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "RAM per service",
+      "type": "heatmap"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "CPU cores consumed per systemd unit (> 0.2 cores).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "scaleDistribution": { "type": "linear" }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 29 },
+      "id": 11,
+      "links": [],
+      "options": {
+        "calculate": false,
+        "cellGap": 1,
+        "cellValues": { "unit": "short" },
+        "color": {
+          "exponent": 0.5,
+          "fill": "dark-orange",
+          "mode": "scheme",
+          "reverse": false,
+          "scale": "exponential",
+          "scheme": "Spectral",
+          "steps": 16
+        },
+        "exemplars": { "color": "rgba(255,0,255,0.7)" },
+        "filterValues": { "le": 1e-09 },
+        "legend": { "placement": "bottom", "show": true },
+        "rowsFrame": { "layout": "auto" },
+        "tooltip": { "mode": "single", "yHistogram": false },
+        "yAxis": { "axisPlacement": "left", "reverse": false, "unit": "short" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum by (unit) (rate(namedprocess_namegroup_cpu_seconds_total{unit!=\"\"}[5m])) > 0.2",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "CPU per service (cores)",
+      "type": "heatmap"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Live state, health check status, memory, and CPU usage across all rootless Podman containers.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "State" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "-1": { "color": "red", "index": 0, "text": "Unknown" },
+                      "0": { "color": "orange", "index": 1, "text": "Created" },
+                      "1": { "color": "orange", "index": 2, "text": "Initialized" },
+                      "2": { "color": "green", "index": 3, "text": "Running" },
+                      "3": { "color": "red", "index": 4, "text": "Stopped" },
+                      "4": { "color": "yellow", "index": 5, "text": "Paused" },
+                      "5": { "color": "red", "index": 6, "text": "Exited" },
+                      "6": { "color": "orange", "index": 7, "text": "Removing" },
+                      "7": { "color": "orange", "index": 8, "text": "Stopping" }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Health" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "mode": "basic", "type": "color-background" } },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "-1": { "color": "text", "index": 0, "text": "N/A" },
+                      "0": { "color": "green", "index": 1, "text": "Healthy" },
+                      "1": { "color": "red", "index": 2, "text": "Unhealthy" }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Memory" },
+            "properties": [{ "id": "unit", "value": "bytes" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "CPU %" },
+            "properties": [{ "id": "unit", "value": "percent" }]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 38 },
+      "id": 202,
+      "links": [],
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true,
+        "sortBy": [{ "desc": true, "displayName": "Memory" }]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "max by (name, user) (podman_container_state{name!=\"\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "max by (name, user) (podman_container_health{name!=\"\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum by (name, user) (podman_container_mem_usage_bytes{name!=\"\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum by (name, user) (rate(podman_container_cpu_seconds_total{name!=\"\"}[5m])) * 100",
+          "format": "table",
+          "instant": true,
+          "refId": "D"
+        }
+      ],
+      "title": "Container Status & Health",
+      "transformations": [
+        { "id": "merge", "options": {} },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "Value #A": 2, "Value #B": 3, "Value #C": 4, "Value #D": 5, "name": 0, "user": 1 },
+            "renameByName": {
+              "Value #A": "State",
+              "Value #B": "Health",
+              "Value #C": "Memory",
+              "Value #D": "CPU %",
+              "name": "Container",
+              "user": "Stack"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Intel iGPU actual clock frequency and RAPL GPU/Package power draw.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "^freq.*" },
+            "properties": [
+              { "id": "unit", "value": "hertz" },
+              { "id": "custom.axisPlacement", "value": "left" }
+            ]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "^power.*" },
+            "properties": [
+              { "id": "unit", "value": "watt" },
+              { "id": "custom.axisPlacement", "value": "right" }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 38 },
+      "id": 203,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "intel_gpu_frequency_mhz{type=\"actual\"} * 1000000",
+          "legendFormat": "freq actual",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "intel_gpu_power_watts",
+          "legendFormat": "power {{domain}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Intel iGPU Frequency & Power",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 46 },
+      "id": 300,
+      "panels": [],
+      "title": "Storage, SMART & Backups",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Historical filesystem fill % for root drives, /storage pool, and disk1/disk2 balance.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 47 },
+      "id": 301,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"})",
+          "legendFormat": "{{job}} {{mountpoint}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Filesystem Usage Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Disk read (positive), write (negative), and I/O busy % (right axis) for physical drives.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "^busy%.*" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.fillOpacity", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 47 },
+      "id": 302,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "rate(node_disk_read_bytes_total{device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m])",
+          "legendFormat": "read {{job}} {{device}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "-rate(node_disk_written_bytes_total{device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m])",
+          "legendFormat": "write {{job}} {{device}}",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "rate(node_disk_io_time_seconds_total{device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m]) * 100",
+          "legendFormat": "busy% {{job}} {{device}}",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Disk I/O Throughput & Busy %",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "SMART temperatures across SATA HDDs and NVMe drives.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "#EAB839", "value": 45 },
+              { "color": "red", "value": 55 }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 55 },
+      "id": 303,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "smartctl_device_temperature{temperature_type=\"current\"}",
+          "legendFormat": "{{device}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Drive Temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Critical SMART error counters (SATA reallocated/pending/uncorrectable, NVMe media errors) and NVMe wear %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": ".*wear%$" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": 0 },
+                    { "color": "#EAB839", "value": 70 },
+                    { "color": "red", "value": 90 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 55 },
+      "id": 304,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "smartctl_device_attribute{attribute_name=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable\",attribute_value_type=\"raw\"}",
+          "legendFormat": "{{device}} {{attribute_name}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "smartctl_device_media_errors",
+          "legendFormat": "{{device}} media_errors",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "smartctl_device_percentage_used",
+          "legendFormat": "{{device}} wear%",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "SMART Errors & NVMe Wear",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Hours since last successful restic backup and last run result per backup pipeline.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "#EAB839", "value": 28 },
+              { "color": "red", "value": 36 }
+            ]
+          },
+          "unit": "h"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": ".*status$" },
+            "properties": [
+              { "id": "unit", "value": "none" },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": { "color": "red", "index": 0, "text": "FAILED" },
+                      "1": { "color": "green", "index": 1, "text": "OK" }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "red", "value": 0 },
+                    { "color": "green", "value": 1 }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 63 },
+      "id": 305,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "(time() - homelab_backup_last_success_timestamp_seconds) / 3600",
+          "legendFormat": "{{backup}} age",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "homelab_backup_last_success",
+          "legendFormat": "{{backup}} status",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Restic Backup Freshness",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Cold storage growth by dataset exported daily from DuckDB storage-inventory.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 25,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "normal" }
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 63 },
+      "id": 306,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "homelab_storage_inventory_bytes",
+          "legendFormat": "{{dataset}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Storage Inventory by Dataset",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Video storage breakdown by codec and resolution from DuckDB storage-inventory.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 63 },
+      "id": 307,
+      "links": [],
+      "options": {
+        "displayMode": "gradient",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "topk(10, homelab_storage_inventory_video_bytes)",
+          "legendFormat": "{{codec}} {{resolution}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Media Codecs & Resolutions",
+      "type": "bargauge"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 71 },
+      "id": 400,
+      "panels": [],
+      "title": "Network, VPN & Power",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Transmit (positive) and receive (negative) rate per host. Dashed red line = 600 Mbps contract cap (75 MB/s). Sums non-loopback/non-container interfaces.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisSoftMax": 80000000,
+            "axisSoftMin": -80000000,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 75000000 }
+            ]
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 72 },
+      "id": 4,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum by (job) (rate(node_network_transmit_bytes_total{device!~\"lo|docker.*|veth.*|br.*\"}[5m]))",
+          "legendFormat": "TX {{job}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "-sum by (job) (rate(node_network_receive_bytes_total{device!~\"lo|docker.*|veth.*|br.*\"}[5m]))",
+          "legendFormat": "RX {{job}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "BandWidth (TX / -RX)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "WireGuard / Mullvad tunnel throughput (TX positive, RX negative) and packet drops on right axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "^drops.*" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.fillOpacity", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 72 },
+      "id": 401,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "rate(node_network_transmit_bytes_total{device=~\"wg.*\"}[5m])",
+          "legendFormat": "TX {{job}} {{device}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "-rate(node_network_receive_bytes_total{device=~\"wg.*\"}[5m])",
+          "legendFormat": "RX {{job}} {{device}}",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "(rate(node_network_receive_drop_total{device!~\"lo|veth.*\"}[5m]) + rate(node_network_transmit_drop_total{device!~\"lo|veth.*\"}[5m])) > 0",
+          "legendFormat": "drops {{job}} {{device}}",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "VPN & Tunnel Interfaces",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Per-container egress rate in bits/s (> 1 Mbps). Includes pod containers.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "scaleDistribution": { "type": "linear" }
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 80 },
+      "id": 14,
+      "links": [],
+      "options": {
+        "calculate": false,
+        "cellGap": 1,
+        "cellValues": { "unit": "bps" },
+        "color": {
+          "exponent": 0.5,
+          "fill": "dark-orange",
+          "mode": "scheme",
+          "reverse": false,
+          "scale": "exponential",
+          "scheme": "Spectral",
+          "steps": 64
+        },
+        "exemplars": { "color": "rgba(255,0,255,0.7)" },
+        "filterValues": { "le": 1e-09 },
+        "legend": { "placement": "bottom", "show": true },
+        "rowsFrame": { "layout": "auto" },
+        "tooltip": { "mode": "single", "yHistogram": false },
+        "yAxis": { "axisPlacement": "left", "reverse": false, "unit": "bps" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum by (name) (rate(podman_container_net_output_total{name!=\"\"}[5m])) * 8 > 1000000",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Bandwidth heatmap (bps)",
+      "type": "heatmap"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Hourly energy consumption estimated from UPS load.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineWidth": 1,
+            "scaleDistribution": { "type": "linear" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "fieldMinMax": false,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "unit": "kwatth"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 80 },
+      "id": 9,
+      "links": [],
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "auto",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": { "hideZeros": false, "mode": "single", "sort": "none" },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 100
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "(avg_over_time(network_ups_tools_ups_load[1h]) * 7.5) / 1000",
+          "interval": "1h",
+          "legendFormat": "{{job}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Power Usage",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Per-peer WireGuard throughput on mac-mini wg0 (TX positive, RX negative).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 88 },
+      "id": 402,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "rate(wireguard_sent_bytes_total[5m])",
+          "legendFormat": "TX {{allowed_ips}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "-rate(wireguard_received_bytes_total[5m])",
+          "legendFormat": "RX {{allowed_ips}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "WireGuard Peer Traffic (mac-mini)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Seconds since last WireGuard handshake per peer on mac-mini.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "#EAB839", "value": 180 },
+              { "color": "red", "value": 600 }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 88 },
+      "id": 403,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "wireguard_latest_handshake_delay_seconds",
+          "legendFormat": "{{allowed_ips}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "WireGuard Handshake Age",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 96 },
+      "id": 500,
+      "panels": [],
+      "title": "Edge, DNS & Apps",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "End-to-end HTTPS probe duration across public vhosts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 97 },
+      "id": 501,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "probe_duration_seconds{job=\"blackbox-http\"}",
+          "legendFormat": "{{endpoint}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Public Endpoints Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Days remaining until TLS certificate expiry for each public HTTPS endpoint.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "max": 90,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": 0 },
+              { "color": "#EAB839", "value": 14 },
+              { "color": "green", "value": 30 }
+            ]
+          },
+          "unit": "d"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 97 },
+      "id": 502,
+      "links": [],
+      "options": {
+        "displayMode": "lcd",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "(probe_ssl_earliest_cert_expiry{job=\"blackbox-http\"} - time()) / 86400",
+          "legendFormat": "{{endpoint}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "TLS Certificate Expiry",
+      "type": "bargauge"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Reverse-proxy request rate and connection counts on mac-mini Nginx.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": ".*conn$" },
+            "properties": [
+              { "id": "unit", "value": "short" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.fillOpacity", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 105 },
+      "id": 503,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "rate(nginx_http_requests_total[5m])",
+          "legendFormat": "req/s",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "nginx_connections_active",
+          "legendFormat": "active conn",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "nginx_connections_waiting",
+          "legendFormat": "waiting conn",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Nginx Requests & Connections",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Currently banned IPs and failed attempts across Fail2ban jails on server and mac-mini.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": 0 },
+              { "color": "#EAB839", "value": 1 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 105 },
+      "id": 504,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "homelab_fail2ban_banned_current",
+          "legendFormat": "{{job}} {{jail}} banned",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "homelab_fail2ban_failed_current",
+          "legendFormat": "{{job}} {{jail}} failed",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Fail2ban Active Bans",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Pi-hole v6 DNS summary on mac-mini.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": 0 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Blocked %" },
+            "properties": [{ "id": "unit", "value": "percent" }]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 105 },
+      "id": 505,
+      "links": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_total",
+          "legendFormat": "Queries (24h)",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_percent_blocked",
+          "legendFormat": "Blocked %",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_clients_active",
+          "legendFormat": "Active Clients",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_domains_being_blocked",
+          "legendFormat": "Blocklist Domains",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "Pi-hole DNS Overview",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Pi-hole v6 rolling 24h query counts by outcome.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 113 },
+      "id": 506,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_total",
+          "legendFormat": "Total",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_forwarded",
+          "legendFormat": "Forwarded",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_cached",
+          "legendFormat": "Cached",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "pihole_queries_blocked",
+          "legendFormat": "Blocked",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "Pi-hole Query Breakdown",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+      "description": "Immich native OpenTelemetry API request rate and p95 latency.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "auto"
+          },
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "p95 latency" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.fillOpacity", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 113 },
+      "id": 507,
+      "links": [],
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "sum(rate(http_server_duration_milliseconds_count{job=\"immich-api\"}[5m])) or sum(rate(http_server_duration_count{job=\"immich-api\"}[5m]))",
+          "legendFormat": "API req/s",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"immich-api\"}[5m]))) or histogram_quantile(0.95, sum by (le) (rate(http_server_duration_bucket{job=\"immich-api\"}[5m])))",
+          "legendFormat": "p95 latency",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Immich API Rate & Latency",
+      "type": "timeseries"
     }
   ],
   "preload": false,
   "refresh": "5m",
   "schemaVersion": 41,
-  "tags": [],
+  "tags": ["homelab"],
   "templating": {
     "list": []
   },

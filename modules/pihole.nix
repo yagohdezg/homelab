@@ -74,8 +74,31 @@ in {
         '';
     };
 
+    systemd.services.prometheus-pihole-exporter = {
+        description = "Prometheus Pi-hole v6 Exporter";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "network.target" "pihole-ftl.service" ];
+        wants = [ "pihole-ftl.service" ];
+        environment = {
+            BIND = "0.0.0.0";
+            PORT = "9617";
+            PIHOLE_URL = "http://127.0.0.1:${toString webPort}";
+        };
+        serviceConfig = {
+            Type = "simple";
+            DynamicUser = true;
+            ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/pihole-exporter.py}";
+            Restart = "on-failure";
+            RestartSec = 5;
+            PrivateTmp = true;
+            ProtectHome = true;
+            ProtectSystem = "strict";
+            NoNewPrivileges = true;
+        };
+    };
+
     networking.firewall.interfaces."${wgInterface}" = {
-        allowedTCPPorts = [ dnsPort webPort ];
+        allowedTCPPorts = [ dnsPort webPort 9617 ];
         allowedUDPPorts = [ dnsPort ];
     };
 }

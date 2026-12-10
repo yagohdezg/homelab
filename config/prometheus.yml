@@ -22,7 +22,7 @@ scrape_configs:
       - targets: ['localhost:9101']
         labels:
           service: 'server'
-  
+
   - job_name: 'server-podman'
     static_configs:
       - targets: ['localhost:9882']
@@ -83,8 +83,73 @@ scrape_configs:
         labels:
           service: 'server'
 
+  - job_name: 'server-igpu'
+    static_configs:
+      - targets: ['localhost:9116']
+        labels:
+          service: 'server'
+
+  - job_name: 'immich-api'
+    static_configs:
+      - targets: ['localhost:8081']
+        labels:
+          service: 'immich'
+
+  - job_name: 'immich-microservices'
+    static_configs:
+      - targets: ['localhost:8082']
+        labels:
+          service: 'immich'
+
   - job_name: 'mac-mini'
     static_configs:
       - targets: ['@macMiniHost@:9100']
         labels:
           service: 'mac-mini'
+
+  - job_name: 'mac-mini-nginx'
+    static_configs:
+      - targets: ['@macMiniHost@:9113']
+        labels:
+          service: 'mac-mini'
+
+  - job_name: 'mac-mini-wireguard'
+    static_configs:
+      - targets: ['@macMiniHost@:9586']
+        labels:
+          service: 'mac-mini'
+
+  - job_name: 'mac-mini-pihole'
+    static_configs:
+      - targets: ['@macMiniHost@:9617']
+        labels:
+          service: 'mac-mini'
+
+  - job_name: 'blackbox-http'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - 'https://watch.@siteDns@'
+          - 'https://requests.@siteDns@'
+          - 'https://nextcloud.@siteDns@'
+          - 'https://ha.@siteDns@'
+          - 'https://photos.@siteDns@'
+          - 'https://office.@siteDns@'
+          - 'https://finance.@siteDns@'
+          - 'https://chat.@siteDns@'
+          - 'https://cv.@siteDns@'
+          - 'https://food.@siteDns@'
+          - 'https://games.@siteDns@'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - source_labels: [__param_target]
+        regex: 'https?://([^.]+)\..*'
+        target_label: endpoint
+        replacement: '$1'
+      - target_label: __address__
+        replacement: localhost:9115

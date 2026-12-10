@@ -17,7 +17,109 @@ groups:
             datasourceUid: af606pou8bi0we
             model:
               editorMode: code
-              expr: node_systemd_unit_state{job="server", state="failed"} == 1
+              expr: node_systemd_unit_state{job=~"server|mac-mini", state="failed"} == 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: 'Systemd unit {{ $labels.name }} failed'
+          description: '{{ $labels.name }} ({{ $labels.job }}) is in failed state.'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-target-down
+        title: Scrape target down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (up == 0) + 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Prometheus target {{ $labels.job }} down'
+          description: 'Scrape target {{ $labels.instance }} (job={{ $labels.job }}) has been unreachable for 5m.'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-ups-on-battery
+        title: UPS on battery
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: network_ups_tools_ups_status{flag="OB"}
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -48,11 +150,317 @@ groups:
               type: threshold
         noDataState: NoData
         execErrState: Error
-        for: 0s
+        for: 30s
         annotations:
-          summary: 'Systemd unit {{ $labels.name }} failed'
-          description: '{{ $labels.name }} ({{ $labels.job }}) is in failed state on the server host.'
+          summary: 'Server UPS is running on battery'
+          description: 'The Eaton UPS switched to battery power (OB=1).'
         labels:
           severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-disk-space-high
+        title: Disk space high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay", mountpoint=~"/|/storage|/mnt/disks/disk[12]"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay", mountpoint=~"/|/storage|/mnt/disks/disk[12]"})) > 85
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [85]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: 'Filesystem {{ $labels.mountpoint }} on {{ $labels.job }} over 85%'
+          description: 'Disk usage on {{ $labels.job }} ({{ $labels.mountpoint }}) exceeded 85%.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-smart-failed
+        title: SMART health failed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (smartctl_device_smart_status == 0) + 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'SMART health check failed on {{ $labels.device }}'
+          description: 'Drive {{ $labels.device }} reported SMART health failure.'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-container-down
+        title: Container not running
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (podman_container_state{name!="", name!="configarr"} != 2) + 10
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Container {{ $labels.name }} is not running'
+          description: 'Podman container {{ $labels.name }} ({{ $labels.user }}) has been outside running state for 5m.'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-backup-failed-or-stale
+        title: Backup failed or stale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: ((homelab_backup_last_success == 0) + 1) or ((time() - homelab_backup_last_success_timestamp_seconds) > 129600)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: 'Restic backup {{ $labels.backup }} failed or stale'
+          description: 'Restic backup job {{ $labels.backup }} failed on its last run or has not succeeded in over 36h.'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-endpoint-down
+        title: Public endpoint down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (probe_success{job="blackbox-http"} == 0) + 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Public endpoint {{ $labels.endpoint }} is down'
+          description: 'Blackbox HTTP probe for {{ $labels.endpoint }} failed for 5m.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-tls-cert-expiring
+        title: TLS certificate expiring soon
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: ((probe_ssl_earliest_cert_expiry{job="blackbox-http"} - time()) / 86400) < 14
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [14]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 1h
+        annotations:
+          summary: 'TLS cert for {{ $labels.endpoint }} expires in < 14 days'
+          description: 'ACME TLS certificate on {{ $labels.endpoint }} has fewer than 14 days remaining.'
+        labels:
+          severity: warning
           team: homelab
         isPaused: false

@@ -10,20 +10,19 @@ let
     image = "${svc.image}:${svc.version}";
     thumbsNet = "${projectName}-thumbnails";
 
-    publicUrl = "https://cloud.${cfg.dns}";
+    publicUrl = "https://files.${cfg.dns}";
     officeUrl = "https://office.${cfg.dns}";
     officeApp = "OnlyOffice";
 
     dataDir = "${cfg.paths.data.hot}/${projectName}";
     configDir = "${dataDir}/config";
     stateDir = "${dataDir}/data";
-    usersDir = "${cfg.paths.data.cold}/${projectName}/users";
 
     makeDirs = [
         "${pkgs.coreutils}/bin/install -d -m 0750 ${configDir}"
         "${pkgs.coreutils}/bin/install -d -m 0750 ${stateDir}"
         "${pkgs.coreutils}/bin/install -d -m 0750 ${stateDir}/storage"
-        "${pkgs.coreutils}/bin/install -d -m 0750 ${usersDir}"
+        "${pkgs.coreutils}/bin/install -d -m 0750 ${stateDir}/storage/users"
     ];
 
     self' = "'self'";
@@ -96,6 +95,16 @@ let
         ];
     });
 
+    userDefaultQuota = 75 * 1000 * 1000 * 1000;
+    spaceDefaultQuota = 10 * 1000 * 1000 * 1000;
+
+    proxyFile = pkgs.writeText "opencloud-proxy.yaml" (builtins.toJSON {
+        role_quotas = {
+            "d7beeea8-8ff4-406b-8fb6-ab2dd81e6b11" = userDefaultQuota;
+            "2aadd357-682c-406b-8874-293091995fdd" = userDefaultQuota;
+        };
+    });
+
     logEnv = {
         OC_LOG_LEVEL = "warn";
         OC_LOG_COLOR = "false";
@@ -106,7 +115,6 @@ in {
 
     systemd.tmpfiles.rules = [
         "d ${dataDir} 0750 ${stack.user} ${stack.user} -"
-        "d ${cfg.paths.data.cold}/${projectName} 0750 ${stack.user} ${stack.user} -"
     ];
 
     sops.secrets."${projectName}/admin_password" = {};
@@ -177,12 +185,14 @@ in {
                     IDM_CREATE_DEMO_USERS = "false";
                     FRONTEND_ARCHIVER_MAX_SIZE = "10000000000";
                     FRONTEND_CHECK_FOR_UPDATES = "false";
+                    OC_SPACES_DEFAULT_QUOTA = toString spaceDefaultQuota;
                     OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "true";
                     OC_ENABLE_GUEST_LINKS = "false";
                     OC_EXCLUDE_RUN_SERVICES = "thumbnails";
                     OC_ADD_RUN_SERVICES = "collaboration";
                     WEBDAV_THUMBNAILS_GENERATOR_URL = "http://thumbnails:9186";
                     STORAGE_USERS_DRIVER = "posix";
+                    STORAGE_USERS_POSIX_WATCH_FS = "false";
                     COLLABORATION_WOPI_SRC = publicUrl;
                     COLLABORATION_APP_NAME = officeApp;
                     COLLABORATION_APP_PRODUCT = officeApp;
@@ -196,9 +206,9 @@ in {
                 Volume = [
                     "${configDir}:/etc/opencloud"
                     "${stateDir}:/var/lib/opencloud"
-                    "${usersDir}:/var/lib/opencloud/storage/users"
                     "${cspFile}:/etc/opencloud/csp.yaml:ro"
                     "${appRegistryFile}:/etc/opencloud/app-registry.yaml:ro"
+                    "${proxyFile}:/etc/opencloud/proxy.yaml:ro"
                 ];
             };
             unitConfig = {

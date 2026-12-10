@@ -58,7 +58,7 @@ in {
                 script = lib.concatMapStringsSep "\n" (u: ''
                     echo "Pruning images for ${u.user}..."
                     ${pkgs.util-linux}/bin/runuser -u ${u.user} -- \
-                        ${pkgs.coreutils}/bin/env XDG_RUNTIME_DIR=/run/user/${toString u.uid} \
+                        ${pkgs.coreutils}/bin/env HOME=${homeOf u.user} XDG_RUNTIME_DIR=/run/user/${toString u.uid} \
                         ${config.virtualisation.podman.package}/bin/podman image prune -af --filter "until=168h" \
                         || echo "prune failed for ${u.user}" >&2
                 '') pruneTargets;

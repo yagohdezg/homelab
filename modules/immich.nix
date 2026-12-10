@@ -118,9 +118,14 @@ in {
                     DB_DATABASE_NAME = "immich";
                     REDIS_HOSTNAME = "redis";
                     IMMICH_MACHINE_LEARNING_URL = "http://immich-machine-learning:3003";
+                    IMMICH_TELEMETRY_INCLUDE = "all";
                 };
                 EnvironmentFile = [ config.sops.templates."${projectName}.env".path ];
-                PublishPort = [ "2283:2283" ];
+                PublishPort = [
+                    "2283:2283"
+                    "127.0.0.1:8081:8081"
+                    "127.0.0.1:8082:8082"
+                ];
                 Volume = [
                     "${cfg.paths.data.cold}/immich:/data"
                     "${cfg.paths.cache}/immich/thumbs:/data/thumbs"

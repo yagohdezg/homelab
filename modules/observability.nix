@@ -4,14 +4,39 @@ let
     cfg = config.homelab;
     stack = cfg.stacks.obs;
     projectName = "observability";
+    textfileDir = "/var/lib/prometheus-node-exporter-textfile";
     podmanExporter = pkgs.callPackage ../lib/podman-exporter.nix { };
     grafanaDatasource = pkgs.replaceVars ../config/grafana/provisioning/datasources/prometheus.yaml {
         scrapeInterval = cfg.services.prometheus.scrapeInterval;
     };
+    fail2banMetrics = pkgs.writeShellApplication {
+        name = "fail2ban-metrics";
+        runtimeInputs = [ pkgs.fail2ban pkgs.gnused pkgs.findutils pkgs.coreutils ];
+        text = builtins.readFile ../scripts/fail2ban-metrics.sh;
+    };
+    backupMetrics = pkgs.writeShellApplication {
+        name = "backup-metrics";
+        runtimeInputs = [ pkgs.coreutils pkgs.gawk ];
+        text = builtins.readFile ../scripts/backup-metrics.sh;
+    };
+    blackboxConfig = pkgs.writeText "blackbox.yml" ''
+        modules:
+          http_2xx:
+            prober: http
+            timeout: 10s
+            http:
+              preferred_ip_protocol: ip4
+              follow_redirects: true
+              valid_status_codes: [200, 204, 301, 302, 303, 307, 308, 401, 403]
+    '';
 in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 3030 ];
 
-    systemd.services = lib.listToAttrs (
+    systemd.tmpfiles.rules = [
+        "d ${textfileDir} 0755 root root -"
+    ];
+
+    systemd.services = (lib.listToAttrs (
         lib.map
             (u: lib.nameValuePair "prometheus-podman-exporter-${u.user}" {
                 description = "Prometheus Podman Exporter (${u.user})";
@@ -30,14 +55,79 @@ in {
                 };
             })
             ([ { user = cfg.aiUser; uid = cfg.aiUid; exporterPort = 9882; } ] ++ lib.attrValues cfg.stacks)
-    );
+    )) // {
+        prometheus-intel-gpu-exporter = {
+            description = "Prometheus Intel iGPU Exporter";
+            wantedBy = [ "multi-user.target" ];
+            after = [ "network.target" ];
+            path = [ pkgs.intel-gpu-tools ];
+            environment = {
+                BIND = "127.0.0.1";
+                PORT = "9116";
+                INTERVAL_MS = "2000";
+            };
+            serviceConfig = {
+                Type = "simple";
+                ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/intel-gpu-exporter.py}";
+                Restart = "on-failure";
+                RestartSec = 5;
+                PrivateTmp = true;
+                ProtectHome = true;
+                ProtectSystem = "strict";
+                NoNewPrivileges = true;
+                CapabilityBoundingSet = [ "CAP_PERFMON" "CAP_SYS_ADMIN" ];
+            };
+        };
+
+        fail2ban-metrics = {
+            description = "Export fail2ban metrics to node_exporter textfile collector";
+            after = [ "fail2ban.service" ];
+            environment = {
+                TEXTFILE_DIR = textfileDir;
+            };
+            serviceConfig = {
+                Type = "oneshot";
+                ExecStart = "${fail2banMetrics}/bin/fail2ban-metrics";
+            };
+        };
+
+        "restic-backups-nextcloud".serviceConfig = {
+            ReadWritePaths = [ textfileDir ];
+            ExecStopPost = [ "+${backupMetrics}/bin/backup-metrics nextcloud" ];
+        };
+        "restic-backups-immich".serviceConfig = {
+            ReadWritePaths = [ textfileDir ];
+            ExecStopPost = [ "+${backupMetrics}/bin/backup-metrics immich" ];
+        };
+        "restic-backups-apps".serviceConfig = {
+            ReadWritePaths = [ textfileDir ];
+            ExecStopPost = [ "+${backupMetrics}/bin/backup-metrics apps" ];
+        };
+    };
+
+    systemd.timers.fail2ban-metrics = {
+        description = "Export fail2ban metrics every minute";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+            OnBootSec = "1min";
+            OnUnitActiveSec = "1min";
+        };
+    };
 
     services.prometheus.exporters = {
         node = {
             enable = true;
             port = 9100;
             listenAddress = "127.0.0.1";
-            enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" ];
+            enabledCollectors = [ "systemd" "netdev" "filesystem" "cpu" "meminfo" "textfile" ];
+            extraFlags = [ "--collector.textfile.directory=${textfileDir}" ];
+        };
+
+        blackbox = {
+            enable = true;
+            port = 9115;
+            listenAddress = "127.0.0.1";
+            configFile = blackboxConfig;
         };
 
         nut = {
@@ -65,6 +155,7 @@ in {
     environment.etc."config/prometheus.yml" = {
         source = pkgs.replaceVars ../config/prometheus.yml {
             macMiniHost = cfg.wireguard.macMiniAddress;
+            siteDns = cfg.dns;
             scrapeInterval = cfg.services.prometheus.scrapeInterval;
             scrapeTimeout = cfg.services.prometheus.scrapeTimeout;
             evaluationInterval = cfg.services.prometheus.evaluationInterval;
