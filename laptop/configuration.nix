@@ -63,6 +63,8 @@
     # --- Nix ---
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
     nix.settings.trusted-users = [ "root" "yagohdezg" ];
+    nix.settings.extra-substituters = [ "https://cache.numtide.com" ];
+    nix.settings.extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
     nixpkgs.config.allowUnfree = true;
 
     # The default NIX_PATH points at per-user channels, which do not exist on
@@ -88,6 +90,8 @@
         sops
         spotify
         ssh-to-age
+        t3code
+        t3code-desktop
         tor-browser
         vim
         vlc
@@ -117,6 +121,10 @@
     # hidapi's bundled C source includes <libudev.h> without adding the
     # pkg-config include path; cc-rs reads CFLAGS, so pass the udev headers.
     environment.sessionVariables.CFLAGS = "-I${pkgs.udev.dev}/include";
+    environment.sessionVariables.T3CODE_TELEMETRY_ENABLED = "false";
+    environment.sessionVariables.T3CODE_OTEL_SDK_DISABLED = "true";
+    environment.sessionVariables.OTEL_SDK_DISABLED = "true";
+    environment.sessionVariables.DO_NOT_TRACK = "1";
 
     # --- Secrets ---
     sops = {

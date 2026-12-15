@@ -71,6 +71,8 @@
             auto-optimise-store = true;
             trusted-users = [ "root" ];
             experimental-features = [ "nix-command" "flakes" ];
+            extra-substituters = [ "https://cache.numtide.com" ];
+            extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
         };
     };
 
@@ -98,7 +100,7 @@
         users = [ "server" ];
         inherit runAs;
         commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
-    }) ([ config.homelab.aiUser ] ++ lib.mapAttrsToList (_: s: s.user) config.homelab.stacks);
+    }) ([ config.homelab.aiUser config.homelab.t3User ] ++ lib.mapAttrsToList (_: s: s.user) config.homelab.stacks);
 
     boot.blacklistedKernelModules = [ "xe" ];
     boot.kernelModules = [ "i915" ];

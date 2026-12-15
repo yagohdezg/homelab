@@ -1,17 +1,16 @@
-{ config, lib, pkgs, opencode-v2, llm-agents, skillSources, ... }:
+{ config, lib, pkgs, llm-agents, skillSources, ... }:
 
 let
     NIXOS_VERSION = "25.11";
-    opencode = opencode-v2.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + ''
-            cp -R ${opencode-v2.outPath}/script ./script
-        '';
-    });
-
     user = config.users.users.azazel;
+    opencode = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode;
     droid = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.droid;
     claude-code = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
     antigravity-cli = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
+    t3code = import ../lib/t3code.nix {
+        inherit lib llm-agents;
+        system = pkgs.stdenv.hostPlatform.system;
+    };
 
     droidApiKey = pkgs.writeShellScript "droid-openrouter-key" ''
         exec ${pkgs.coreutils}/bin/cat /run/secrets/openrouter/api_key
@@ -52,11 +51,13 @@ in {
             "https://cache.nixos.org"
             "https://nix-community.cachix.org"
             "https://nixos-apple-silicon.cachix.org"
+            "https://cache.numtide.com"
         ];
         trusted-public-keys = [
             "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "nixos-apple-silicon.cachix.org-1:8psDu5SA5dAD7qA0zMy5UT292TxeEPzIz8VVEr2Js20="
+            "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
         ];
     };
 
@@ -66,14 +67,21 @@ in {
     programs.nix-ld.enable = true;
     programs.direnv.enable = true;
     environment.systemPackages = with pkgs; [
-        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl duckdb
+        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl duckdb poppler-utils
         sops ssh-to-age age
         gh bun nodejs hcloud awscli2 python3Packages.huggingface-hub
-        opencode droid claude-code antigravity-cli
+        opencode droid claude-code antigravity-cli t3code
         uv python314
         cargo rustc clippy rustfmt gcc pkg-config just
     ];
     
+    environment.sessionVariables = {
+        T3CODE_TELEMETRY_ENABLED = "false";
+        T3CODE_OTEL_SDK_DISABLED = "true";
+        OTEL_SDK_DISABLED = "true";
+        DO_NOT_TRACK = "1";
+    };
+
     sops.age.keyFile = "/etc/sops/age/keys.txt";
     sops.age.sshKeyPaths = lib.mkForce [];
     sops.secrets."wsl/hashed_password" = {

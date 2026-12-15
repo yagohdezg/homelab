@@ -76,7 +76,6 @@
           alias ll="ls -lart"
 
           export PATH="$HOME/.local/bin:$PATH"
-          export PATH=/home/yagohdezg/.opencode/bin:$PATH
 
           export SOPS_AGE_KEY_CMD="ssh-to-age -private-key -i $HOME/.ssh/sops_ed25519"
           export SOPS_EDITOR=vim

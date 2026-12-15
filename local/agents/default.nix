@@ -90,7 +90,7 @@ let
         ++ lib.mapAttrsToList (name: source: lib.nameValuePair "${prefix}/${name}" {
             inherit source;
         }) externalSkills
-    ) [ ".config/opencode/skills" ".claude/skills" ".gemini/config/skills" ]);
+    ) [ ".agents/skills" ".config/opencode/skills" ".claude/skills" ".gemini/config/skills" ]);
 in {
     home.file = skillLinks // mcp.files // {
         ".config/opencode/opencode.json".source = opencodeFile;

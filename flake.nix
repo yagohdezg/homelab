@@ -23,10 +23,6 @@
 
         quadlet-nix.url = "github:mirkolenz/quadlet-nix/v1";
 
-        opencode-v2 = {
-            url = "github:anomalyco/opencode/v2.0.32";
-        };
-
         llm-agents.url = "github:numtide/llm-agents.nix";
 
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
@@ -37,7 +33,7 @@
         };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, opencode-v2, llm-agents, rust-skills, private, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, rust-skills, private, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = "${private}/secrets.yaml";
@@ -64,7 +60,10 @@
 
             server = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
-                specialArgs = { inherit private; };
+                specialArgs = {
+                    inherit private llm-agents;
+                    skillSources = { inherit rust-skills; };
+                };
                 modules = [
                     sops-nix.nixosModules.sops
                     sopsModule
@@ -87,6 +86,7 @@
                     ./modules/home-assistant.nix
                     ./modules/immich.nix
                     ./modules/open-webui.nix
+                    ./modules/t3code.nix
                     ./modules/cv.nix
                     ./modules/food.nix
                     ./modules/romm.nix
@@ -99,7 +99,7 @@
             local = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
                 specialArgs = {
-                    inherit opencode-v2 llm-agents private;
+                    inherit llm-agents private;
                     skillSources = { inherit rust-skills; };
                 };
                 modules = [
@@ -124,10 +124,20 @@
                     sops-nix.nixosModules.sops
                     {
                         nixpkgs.overlays = [
-                            (final: prev: {
-                                antigravity-cli = llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-cli;
-                                claude-code = llm-agents.packages.${final.stdenv.hostPlatform.system}.claude-code;
-                            })
+                            (final: prev:
+                                let
+                                    t3code = import ./lib/t3code.nix {
+                                        inherit (final) lib;
+                                        inherit llm-agents;
+                                        system = final.stdenv.hostPlatform.system;
+                                    };
+                                in {
+                                    antigravity-cli = llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-cli;
+                                    claude-code = llm-agents.packages.${final.stdenv.hostPlatform.system}.claude-code;
+                                    opencode = llm-agents.packages.${final.stdenv.hostPlatform.system}.opencode;
+                                    inherit t3code;
+                                    t3code-desktop = t3code.desktop;
+                                })
                         ];
                     }
                     home-manager.nixosModules.home-manager

@@ -13,6 +13,9 @@
         aiUser = "ai";
         aiUid = 1001;
         aiGroup = "ai";
+        t3User = "t3";
+        t3Uid = 1002;
+        t3Group = "t3";
 
         stacks = {
             media = { user = "svc-media"; uid = 1100; subidStart = 300000; exporterPort = 9883; };
@@ -108,7 +111,10 @@
             opencloud = {
                 port = 3020;
                 image = "docker.io/opencloudeu/opencloud-rolling";
-                version = "9.2.0";
+                version = "9.3.0";
+            };
+            t3code = {
+                port = 3773;
             };
             observability = {
                 retention = "365d";
