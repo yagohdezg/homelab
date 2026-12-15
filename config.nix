@@ -16,6 +16,9 @@
         t3User = "t3";
         t3Uid = 1002;
         t3Group = "t3";
+        monitorUser = "monitor";
+        monitorUid = 1003;
+        monitorGroup = "monitor";
 
         stacks = {
             media = { user = "svc-media"; uid = 1100; subidStart = 300000; exporterPort = 9883; };

@@ -10,6 +10,9 @@
             authorizedKeys = [
                 "ssh-ed25519 AAAA... user@host"
             ];
+            monitorAuthorizedKeys = [
+                "ssh-ed25519 AAAA... monitor-agent@host"
+            ];
         };
 
         hosts = {
