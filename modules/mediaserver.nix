@@ -311,7 +311,7 @@ in {
                     QBT_SCHEDULE = "1440";
                     QBT_CONFIG_DIR = "/config";
                     QBT_LOG_LEVEL = "INFO";
-                    QBT_SKIP_CLEANUP = "true";
+                    QBT_SKIP_CLEANUP = "false";
                 };
                 Volume = [
                     "${cfg.paths.config}/qbit-manage:/config"
