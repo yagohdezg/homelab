@@ -51,6 +51,7 @@ share_limits:
       - old
     max_ratio: 1.0
     min_seeding_time: 30d
+    max_seeding_time: 30d
     cleanup: true
     add_group_to_tag: false
     share_limit_action: Default
