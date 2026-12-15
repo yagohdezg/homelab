@@ -261,6 +261,159 @@ groups:
           team: homelab
         isPaused: false
 
+      - uid: homelab-smart-power-retract
+        title: Drive unexpected power losses
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: increase(smartctl_device_attribute{attribute_name="Power-Off_Retract_Count",attribute_value_type="raw"}[1h]) > 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Drive {{ $labels.device }} losing power repeatedly'
+          description: 'Drive {{ $labels.device }} recorded >1 Power-Off_Retract_Count events in the last hour (check SATA power cable/PSU/PCB).'
+        labels:
+          severity: critical
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-smart-media-errors
+        title: Drive SMART media errors
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable",attribute_value_type="raw"} > 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: 'Drive {{ $labels.device }} has {{ $labels.attribute_name }} > 0'
+          description: 'Drive {{ $labels.device }} reported non-zero {{ $labels.attribute_name }}.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-smart-crc-errors
+        title: Drive SATA CRC errors increasing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: increase(smartctl_device_attribute{attribute_name="UDMA_CRC_Error_Count",attribute_value_type="raw"}[1h]) > 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'Drive {{ $labels.device }} UDMA CRC errors increasing'
+          description: 'Drive {{ $labels.device }} UDMA_CRC_Error_Count increased over the last hour (check SATA data cable/port).'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
       - uid: homelab-container-down
         title: Container not running
         condition: C

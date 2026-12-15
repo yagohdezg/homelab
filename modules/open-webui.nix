@@ -141,8 +141,8 @@ in {
                 Volume = [ "${dataDir}:/app/backend/data" ];
             };
             unitConfig = {
-                Wants = [ "${aiNet}-redis.service" ];
-                After = [ "${aiNet}-redis.service" ];
+                Wants = [ "${aiNet}-redis.service" "${openTerminalName}.service" ];
+                After = [ "${aiNet}-redis.service" "${openTerminalName}.service" ];
             };
             serviceConfig.Restart = "always";
         };

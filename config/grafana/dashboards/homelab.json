@@ -448,9 +448,10 @@
         {
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"})",
+          "expr": "max by (job, mountpoint) (100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"}))",
+          "instant": true,
           "legendFormat": "{{job}} {{mountpoint}}",
-          "range": true,
+          "range": false,
           "refId": "A"
         }
       ],
@@ -538,8 +539,9 @@
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
           "expr": "smartctl_device_smart_status",
+          "instant": true,
           "legendFormat": "{{device}}",
-          "range": true,
+          "range": false,
           "refId": "A"
         }
       ],
@@ -1122,7 +1124,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"})",
+          "expr": "max by (job, mountpoint) (100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=~\"/|/storage|/mnt/disks/disk[12]\"}))",
           "legendFormat": "{{job}} {{mountpoint}}",
           "range": true,
           "refId": "A"
@@ -1289,24 +1291,27 @@
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
           "expr": "smartctl_device_attribute{attribute_name=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable\",attribute_value_type=\"raw\"}",
+          "instant": true,
           "legendFormat": "{{device}} {{attribute_name}}",
-          "range": true,
+          "range": false,
           "refId": "A"
         },
         {
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
           "expr": "smartctl_device_media_errors",
+          "instant": true,
           "legendFormat": "{{device}} media_errors",
-          "range": true,
+          "range": false,
           "refId": "B"
         },
         {
           "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
           "editorMode": "code",
           "expr": "smartctl_device_percentage_used",
+          "instant": true,
           "legendFormat": "{{device}} wear%",
-          "range": true,
+          "range": false,
           "refId": "C"
         }
       ],
