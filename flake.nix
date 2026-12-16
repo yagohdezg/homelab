@@ -26,6 +26,7 @@
         llm-agents.url = "github:numtide/llm-agents.nix";
 
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
+        janestreet-agent-skills = { url = "github:janestreet/agent_skills"; flake = false; };
 
         private = {
             url = "git+ssh://git@github.com/yagohdezg/homelab-secrets.git";
@@ -33,13 +34,17 @@
         };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, rust-skills, private, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, rust-skills, janestreet-agent-skills, private, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = "${private}/secrets.yaml";
             sops.defaultSopsFormat = "yaml";
             sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
         });
+        skillSources = {
+            inherit rust-skills;
+            socratic-tutor = "${janestreet-agent-skills}/socratic-tutor";
+        };
     in {
         nixosConfigurations = {
             mac-mini = nixos-apple-silicon.inputs.nixpkgs.lib.nixosSystem {
@@ -61,8 +66,7 @@
             server = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
                 specialArgs = {
-                    inherit private llm-agents;
-                    skillSources = { inherit rust-skills; };
+                    inherit private llm-agents skillSources;
                 };
                 modules = [
                     sops-nix.nixosModules.sops
@@ -100,8 +104,7 @@
             local = nixpkgs.lib.nixosSystem {
                 system = "x86_64-linux";
                 specialArgs = {
-                    inherit llm-agents private;
-                    skillSources = { inherit rust-skills; };
+                    inherit llm-agents private skillSources;
                 };
                 modules = [
                     sops-nix.nixosModules.sops
@@ -146,7 +149,7 @@
                         home-manager.useGlobalPkgs = true;
                         home-manager.useUserPackages = true;
                         home-manager.backupFileExtension = "hm-backup";
-                        home-manager.extraSpecialArgs = { skillSources = { inherit rust-skills; }; };
+                        home-manager.extraSpecialArgs = { inherit skillSources; };
                         home-manager.sharedModules = [ plasma-manager.homeModules.plasma-manager ];
                         home-manager.users.yagohdezg = import ./laptop/home.nix;
                     }

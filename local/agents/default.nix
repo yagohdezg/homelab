@@ -78,9 +78,7 @@ let
     localSkills = lib.mapAttrs (name: _: ./skills + "/${name}")
         (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
 
-    externalSkills = {
-        rust-skills = skillSources.rust-skills;
-    };
+    externalSkills = skillSources;
 
     skillLinks = lib.listToAttrs (lib.concatMap (prefix:
         lib.mapAttrsToList (name: source: lib.nameValuePair "${prefix}/${name}" {

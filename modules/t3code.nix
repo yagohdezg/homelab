@@ -18,9 +18,7 @@ let
     localSkills = lib.mapAttrs (name: _: ../local/agents/skills + "/${name}")
         (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../local/agents/skills));
 
-    allSkills = localSkills // {
-        rust-skills = skillSources.rust-skills;
-    };
+    allSkills = localSkills // skillSources;
 
     skillDirs = [
         ".agents"
