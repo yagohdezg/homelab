@@ -36,3 +36,8 @@ custom_formats:
     assign_scores_to:
       - name: 1080p
         score: -10000
+
+quality_definition:
+  qualities:
+    - quality: "Bluray-1080p"
+      min: 15
