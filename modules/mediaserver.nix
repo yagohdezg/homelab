@@ -18,7 +18,7 @@ in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 2003 2004 2005 2006 2008 2009 8080 ];
 
     systemd.tmpfiles.rules = [
-        "d ${cfg.paths.config}/qbit-manage 0750 ${stack.user} ${stack.group} -"
+        "d ${cfg.paths.config}/qbit-manage 0750 ${stack.user} ${stack.user} -"
     ];
 
     sops.secrets = {
