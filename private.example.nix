@@ -20,9 +20,6 @@
                 ip = "192.0.2.10";
                 hostName = "mac-mini";
             };
-            camera = {
-                ip = "192.0.2.20";
-            };
         };
 
         wireguard = {

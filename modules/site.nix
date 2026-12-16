@@ -7,7 +7,7 @@ let
     pythonEnv = pkgs.python3.withPackages (ps: [ ps.requests ]);
 
     dnsSites = lib.unique (
-        lib.filter (s: s != null && s != "localhost") (
+        lib.filter (s: s != null && s != "localhost" && s != "_") (
             lib.mapAttrsToList (_: vh: vh.serverName) config.services.nginx.virtualHosts
         )
     );
@@ -25,6 +25,14 @@ let
     httpKeepalive = ''
         proxy_set_header Connection "";
     '';
+
+    authLimited = upstream: {
+        proxyPass = "http://${upstream}";
+        extraConfig = ''
+            ${httpKeepalive}
+            limit_req zone=auth burst=5 nodelay;
+        '';
+    };
 in {
     sops.secrets."site/cloudfare_api_key" = {};
 
@@ -106,6 +114,9 @@ in {
             proxy_headers_hash_max_size 1024;
             proxy_headers_hash_bucket_size 128;
 
+            limit_req_zone $binary_remote_addr zone=auth:10m rate=10r/m;
+            limit_req_status 429;
+
             map $http_upgrade $proxy_connection {
                 default upgrade;
                 "" "";
@@ -134,6 +145,12 @@ in {
         };
 
         virtualHosts = {
+            "_" = {
+                serverName = "_";
+                default = true;
+                rejectSSL = true;
+                locations."/".return = "444";
+            };
             "${siteDns}" = {
                 serverName = "${siteDns}";
                 useACMEHost = siteDns;
@@ -143,6 +160,7 @@ in {
                 serverName = "watch.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /Users/AuthenticateByName" = authLimited "jellyfin";
                 locations."/" = {
                     proxyPass = "http://jellyfin";
                     extraConfig = ''
@@ -155,6 +173,8 @@ in {
                 serverName = "requests.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /api/v1/auth/local" = authLimited "jellyseerr";
+                locations."= /api/v1/auth/jellyfin" = authLimited "jellyseerr";
                 locations."/" = {
                     proxyPass = "http://jellyseerr";
                     extraConfig = httpKeepalive;
@@ -164,6 +184,7 @@ in {
                 serverName = "nextcloud.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /login" = authLimited "nextcloud";
                 locations."/" = {
                     proxyPass = "http://nextcloud";
                     extraConfig = ''
@@ -179,6 +200,7 @@ in {
                 serverName = "ha.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."/auth/login_flow" = authLimited "home-assistant";
                 locations."/" = {
                     proxyPass = "http://home-assistant";
                     extraConfig = wsKeepalive;
@@ -188,6 +210,7 @@ in {
                 serverName = "photos.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /api/auth/login" = authLimited "immich";
                 locations."/" = {
                     proxyPass = "http://immich";
                     extraConfig = ''
@@ -220,6 +243,7 @@ in {
                 serverName = "finance.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /sessions" = authLimited "finance";
                 locations."/" = {
                     proxyPass = "http://finance";
                     extraConfig = ''
@@ -233,6 +257,7 @@ in {
                 serverName = "chat.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /api/v1/auths/signin" = authLimited "open-webui";
                 locations."/" = {
                     proxyPass = "http://open-webui";
                     extraConfig = ''
@@ -260,6 +285,7 @@ in {
                 serverName = "food.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /accounts/login/" = authLimited "food";
                 locations."/" = {
                     proxyPass = "http://food";
                     extraConfig = ''
@@ -276,6 +302,7 @@ in {
                     keepalive_requests 1000000;
                     keepalive_timeout 1d;
                 '';
+                locations."= /signin/v1/identifier/_/logon" = authLimited "opencloud";
                 locations."/" = {
                     proxyPass = "http://opencloud";
                     extraConfig = ''
@@ -292,6 +319,7 @@ in {
                 serverName = "games.${siteDns}";
                 useACMEHost = siteDns;
                 forceSSL = true;
+                locations."= /api/login" = authLimited "romm";
                 locations."/" = {
                     proxyPass = "http://romm";
                     extraConfig = ''

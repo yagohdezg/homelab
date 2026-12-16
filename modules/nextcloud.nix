@@ -169,8 +169,8 @@ in {
                 export XDG_RUNTIME_DIR=/run/user/${toString stack.uid}
                 dumps=${dumpsDir}
                 install -d -m 700 "$dumps"
-                MYSQL_PWD="$(sed -n 's/^MYSQL_PASSWORD=//p' ${config.sops.templates."${projectName}.env".path})"
-                ${config.virtualisation.podman.package}/bin/podman exec -e MYSQL_PWD="$MYSQL_PWD" ${projectName}-db \
+                export MYSQL_PWD="$(sed -n 's/^MYSQL_PASSWORD=//p' ${config.sops.templates."${projectName}.env".path})"
+                ${config.virtualisation.podman.package}/bin/podman exec -e MYSQL_PWD ${projectName}-db \
                     mariadb-dump --single-transaction --routines --triggers --databases ncdb --user nextcloud \
                     > "$dumps/nextcloud-db.sql"
             '';

@@ -79,7 +79,7 @@ in {
                 WEBUI_ADMIN_NAME=Admin
                 ENABLE_SIGNUP=false
                 DEFAULT_USER_ROLE=pending
-                ENABLE_DIRECT_CONNECTIONS=true
+                ENABLE_DIRECT_CONNECTIONS=false
                 ENABLE_OLLAMA_API=false
                 WEBUI_SESSION_COOKIE_SECURE=true
                 WEBUI_AUTH_COOKIE_SECURE=true
@@ -125,6 +125,7 @@ in {
 
     virtualisation.quadlet.networks = {
         ${aiNet} = { uid = cfg.aiUid; };
+        ${openTerminalName} = { uid = cfg.aiUid; };
     };
 
     virtualisation.quadlet.containers = {
@@ -132,7 +133,7 @@ in {
             uid = cfg.aiUid;
             containerConfig = {
                 ContainerName = projectName;
-                Network = [ "${aiNet}.network" ];
+                Network = [ "${aiNet}.network" "${openTerminalName}.network" ];
                 Image = "ghcr.io/open-webui/open-webui:main";
                 DNS = dns;
                 Environment = { TZ = cfg.timezone; };
@@ -166,7 +167,7 @@ in {
             uid = cfg.aiUid;
             containerConfig = {
                 ContainerName = openTerminalName;
-                Network = [ "${aiNet}.network" ];
+                Network = [ "${openTerminalName}.network" ];
                 NetworkAlias = [ openTerminalName ];
                 Image = "ghcr.io/open-webui/open-terminal:latest";
                 DNS = dns;

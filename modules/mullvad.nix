@@ -34,7 +34,7 @@
             ]
             (builtins.readFile ../scripts/mullvad-conf.sh);
         
-        mode = "0555";
+        mode = "0500";
     };
 
     systemd.services.mullvad-vpn = {

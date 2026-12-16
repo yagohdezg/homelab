@@ -40,7 +40,6 @@ in {
             "${cfg.paths.data.hot}/opencloud"
             "${cfg.paths.data.hot}/grafana"
             "${cfg.paths.config}/home-assistant"
-            "${cfg.paths.config}/frigate"
             "${cfg.paths.config}/radarr"
             "${cfg.paths.config}/sonarr"
             "${cfg.paths.config}/sonarr-anime"

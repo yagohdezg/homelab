@@ -7,8 +7,6 @@
 **/*_credentials*
 **/private/**
 # config/cross-seed.js
-# config/frigate.yml
-# config/mosquitto.conf
 # scripts/mullvad-conf.sh
 result
 result-*

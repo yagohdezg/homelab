@@ -120,7 +120,6 @@ in {
             XDG_CACHE_HOME = "/home/${t3User}/.cache";
             T3CODE_HOME = "/home/${t3User}/.t3";
             T3CODE_PORT = toString port;
-            T3CODE_LAN = "true";
             T3CODE_NO_BROWSER = "true";
             T3CODE_TELEMETRY_ENABLED = "false";
             T3CODE_OTEL_SDK_DISABLED = "true";
@@ -132,7 +131,7 @@ in {
             User = t3User;
             Group = t3Group;
             WorkingDirectory = "/home/${t3User}";
-            ExecStart = "${t3code}/bin/t3 serve --lan --port ${toString port} --no-browser";
+            ExecStart = "${t3code}/bin/t3 serve --host ${cfg.wireguard.serverAddress} --port ${toString port} --no-browser";
             Restart = "on-failure";
             RestartSec = 5;
         };

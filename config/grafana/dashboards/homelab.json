@@ -765,7 +765,7 @@
     },
     {
       "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
-      "description": "Intel iGPU hardware engine utilization (Render/3D, Video, VideoEnhance, Blitter) used by Jellyfin, Immich OpenVINO, and Frigate.",
+      "description": "Intel iGPU hardware engine utilization (Render/3D, Video, VideoEnhance, Blitter) used by Jellyfin and Immich OpenVINO.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "palette-classic" },
