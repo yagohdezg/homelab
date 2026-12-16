@@ -130,6 +130,11 @@ in {
             Group = t3Group;
             WorkingDirectory = "/home/${t3User}";
             ExecStart = "${t3code}/bin/t3 serve --host ${cfg.wireguard.serverAddress} --port ${toString port} --no-browser";
+            MemoryHigh = "12G";
+            MemoryMax = "16G";
+            CPUQuota = "1200%";
+            TasksMax = 1536;
+            OOMScoreAdjust = 500;
             Restart = "on-failure";
             RestartSec = 5;
         };
