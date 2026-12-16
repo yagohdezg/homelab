@@ -17,6 +17,10 @@ let
 in {
     networking.firewall.interfaces."wg-hub".allowedTCPPorts = [ 2000 2002 2003 2004 2005 2006 2008 2009 8080 ];
 
+    systemd.tmpfiles.rules = [
+        "d ${cfg.paths.config}/qbit-manage 0750 ${stack.user} ${stack.group} -"
+    ];
+
     sops.secrets = {
         "prowlarr/api_key" = {};
         "cross-seed/sonarr_api_key" = {};
@@ -73,6 +77,20 @@ in {
         '';
     };
 
+    systemd.services."qbit-manage-config-restart" = {
+        description = "Restart qbit-manage after its rendered sops config changed";
+        before = [ "user@${toString stack.uid}.service" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+        };
+        script = ''
+            [ -S /run/user/${toString stack.uid}/bus ] || exit 0
+            ${pkgs.systemd}/bin/systemctl --user -M ${stack.user}@ try-restart qbit-manage.service || true
+        '';
+    };
+
     sops.templates."prowlarr.env" = {
         content = "PROWLARR__AUTH__APIKEY=${config.sops.placeholder."prowlarr/api_key"}\n";
         mode = "0400";
@@ -101,6 +119,7 @@ in {
                 config.sops.placeholder."qbit/password"
             ]
             (builtins.readFile ../config/qbit-manage.yml);
+        restartUnits = [ "qbit-manage-config-restart.service" ];
         mode = "0600";
         owner = stack.user;
     };
@@ -315,11 +334,15 @@ in {
                 };
                 Volume = [
                     "${cfg.paths.config}/qbit-manage:/config"
-                    "${config.sops.templates."qbit-manage.yml".path}:/config/config.yml"
                     "${media}/downloads:/downloads"
                 ];
             };
-            serviceConfig.Restart = "always";
+            serviceConfig = {
+                Restart = "always";
+                ExecStartPre = [
+                    "${pkgs.coreutils}/bin/install -m 0600 ${config.sops.templates."qbit-manage.yml".path} ${cfg.paths.config}/qbit-manage/config.yml"
+                ];
+            };
         };
 
         configarr = {
