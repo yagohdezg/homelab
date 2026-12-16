@@ -67,7 +67,7 @@ in {
     programs.nix-ld.enable = true;
     programs.direnv.enable = true;
     environment.systemPackages = with pkgs; [
-        jq vim git zip wget unzip xclip ffmpeg podman podman-compose openssl duckdb poppler-utils
+        jq vim git zip wget unzip xclip wl-clipboard ffmpeg podman podman-compose openssl duckdb poppler-utils
         sops ssh-to-age age
         gh bun nodejs hcloud awscli2 python3Packages.huggingface-hub
         opencode droid claude-code antigravity-cli t3code
