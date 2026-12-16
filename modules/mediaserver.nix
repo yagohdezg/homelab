@@ -327,7 +327,7 @@ in {
                 Environment = {
                     TZ = cfg.timezone;
                     QBT_RUN = "false";
-                    QBT_SCHEDULE = "1440";
+                    QBT_SCHEDULE = "0 6,9,12 * * *";
                     QBT_CONFIG_DIR = "/config";
                     QBT_LOG_LEVEL = "INFO";
                     QBT_SKIP_CLEANUP = "false";
@@ -339,6 +339,8 @@ in {
             };
             serviceConfig = {
                 Restart = "always";
+                Nice = 19;
+                IOSchedulingClass = "idle";
                 ExecStartPre = [
                     "${pkgs.coreutils}/bin/install -m 0600 ${config.sops.templates."qbit-manage.yml".path} ${cfg.paths.config}/qbit-manage/config.yml"
                 ];
