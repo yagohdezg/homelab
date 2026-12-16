@@ -327,7 +327,7 @@ in {
                 Environment = {
                     TZ = cfg.timezone;
                     QBT_RUN = "false";
-                    QBT_SCHEDULE = "0 6,9,12 * * *";
+                    QBT_SCHEDULE = "0 6,14,22 * * *";
                     QBT_CONFIG_DIR = "/config";
                     QBT_LOG_LEVEL = "INFO";
                     QBT_SKIP_CLEANUP = "false";
