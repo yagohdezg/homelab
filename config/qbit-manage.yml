@@ -16,6 +16,7 @@ cat:
   movies: /downloads
   tv: /downloads
   anime: /downloads
+  shows: /downloads
   cross-seed-link: /downloads
 
 commands:
@@ -40,6 +41,8 @@ nohardlinks:
   tv:
     ignore_root_dir: true
   anime:
+    ignore_root_dir: true
+  shows:
     ignore_root_dir: true
   cross-seed-link:
     ignore_root_dir: true
