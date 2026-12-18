@@ -88,7 +88,7 @@ in {
                 ContainerName = "${projectName}-machine-learning";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "immich-machine-learning" ];
-                Image = "ghcr.io/immich-app/immich-machine-learning:release-openvino";
+                Image = "ghcr.io/immich-app/immich-machine-learning:v3.4.3-openvino";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 PodmanArgs = [ "--cpus=2" ];
                 Memory = "6g";
@@ -107,7 +107,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}-server";
                 Network = [ "${projectName}.network" ];
-                Image = "ghcr.io/immich-app/immich-server:release";
+                Image = "ghcr.io/immich-app/immich-server:v3.4.3";
                 AddDevice = [ "/dev/dri:/dev/dri" ];
                 Memory = "6g";
                 DNS = dns;

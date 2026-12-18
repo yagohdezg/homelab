@@ -103,7 +103,7 @@ in {
                 ContainerName = "${projectName}-onlyoffice";
                 Network = [ "${projectName}.network" ];
                 NetworkAlias = [ "onlyoffice" ];
-                Image = "docker.io/onlyoffice/documentserver:9.4.0.1";
+                Image = "docker.io/onlyoffice/documentserver:10.0.0.1";
                 Environment = {
                     JWT_ENABLED = "true";
                     WOPI_ENABLED = "true";
@@ -121,7 +121,7 @@ in {
             containerConfig = {
                 ContainerName = "${projectName}";
                 Network = [ "${projectName}.network" ];
-                Image = "docker.io/library/nextcloud:34.0.6";
+                Image = "docker.io/library/nextcloud:34.0.7";
                 UserNS = "keep-id:uid=33,gid=33";
                 Sysctl = [ "net.ipv4.ip_unprivileged_port_start=0" ];
                 Environment = {

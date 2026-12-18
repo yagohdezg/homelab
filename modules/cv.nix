@@ -75,7 +75,7 @@ in {
             containerConfig = {
                 ContainerName = projectName;
                 Network = [ "${projectName}.network" ];
-                Image = "ghcr.io/reactive-resume/reactive-resume:v6";
+                Image = "ghcr.io/reactive-resume/reactive-resume:nightly-20261218071804";
                 UserNS = "keep-id:uid=1000,gid=1000";
                 PublishPort = [ "${toString port}:3000" ];
                 Environment = {
