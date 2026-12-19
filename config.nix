@@ -31,6 +31,7 @@
             food = { user = "svc-food"; uid = 1108; subidStart = 1100000; exporterPort = 9891; };
             romm = { user = "svc-romm"; uid = 1109; subidStart = 1200000; exporterPort = 9892; };
             files = { user = "svc-files"; uid = 1110; subidStart = 1300000; exporterPort = 9893; };
+            wrath = { user = "svc-wrath"; uid = 1111; subidStart = 1400000; exporterPort = 9894; };
         };
         timezone = "Europe/Madrid";
 
@@ -115,6 +116,10 @@
                 port = 3020;
                 image = "docker.io/opencloudeu/opencloud-rolling";
                 version = "9.3.0";
+            };
+            wrath = {
+                port = 3022;
+                image = "ghcr.io/anomalyco/wrath:latest";
             };
             t3code = {
                 port = 3773;

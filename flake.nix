@@ -96,6 +96,7 @@
                     ./modules/food.nix
                     ./modules/romm.nix
                     ./modules/opencloud.nix
+                    ./modules/wrath.nix
                     ./modules/backups.nix
                     ./modules/users.nix
                 ];
