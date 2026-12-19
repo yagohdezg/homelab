@@ -119,7 +119,7 @@
             };
             wrath = {
                 port = 3022;
-                image = "ghcr.io/anomalyco/wrath:latest";
+                image = "ghcr.io/anomalyco/wrath:dev";
             };
             t3code = {
                 port = 3773;
