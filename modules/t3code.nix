@@ -94,6 +94,20 @@ in {
             lib.mapAttrsToList (name: path: "L+ /home/${t3User}/${prefix}/${name} - - - - ${path}") allSkills
         ) skillPrefixes;
 
+    sops.secrets."qbit/apikey" = {};
+
+    sops.templates."t3code.env" = {
+        content = ''
+            QBT_URL=http://127.0.0.1:8080
+            QB_API_KEY=${config.sops.placeholder."qbit/apikey"}
+            QBT_API_KEY=${config.sops.placeholder."qbit/apikey"}
+        '';
+        mode = "0400";
+        owner = t3User;
+        group = t3Group;
+        restartUnits = [ "t3code.service" ];
+    };
+
     systemd.services.t3code = {
         description = "T3 Code remote server";
         wantedBy = [ "multi-user.target" ];
@@ -129,6 +143,7 @@ in {
             User = t3User;
             Group = t3Group;
             WorkingDirectory = "/home/${t3User}";
+            EnvironmentFile = config.sops.templates."t3code.env".path;
             ExecStart = "${t3code}/bin/t3 serve --host ${cfg.wireguard.serverAddress} --port ${toString port} --no-browser";
             MemoryHigh = "12G";
             MemoryMax = "16G";
