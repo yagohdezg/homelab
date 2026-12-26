@@ -85,7 +85,7 @@
             };
             mullvad = {
                 dns = [ "1.1.1.1" "1.0.0.1" ];
-                relay = "es mad";
+                relay = "es mad es-mad-wg-101";
             };
             pihole = {
                 upstreams = [ "1.1.1.1" "1.0.0.1" ];
