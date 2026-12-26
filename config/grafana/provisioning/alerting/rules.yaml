@@ -210,6 +210,57 @@ groups:
           team: homelab
         isPaused: false
 
+      - uid: homelab-nvme-writes-high
+        title: NVMe writes high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (increase(node_disk_written_bytes_total{job="server", device=~"nvme.*"}[24h]) / 1e9) > 300
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [300]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: 'Over 300 GB written to {{ $labels.device }} in 24h'
+          description: 'Normal is about 100 GB a day. Check what is writing to the NVMe before it wears out.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
       - uid: homelab-smart-failed
         title: SMART health failed
         condition: C

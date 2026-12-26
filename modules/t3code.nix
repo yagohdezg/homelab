@@ -8,6 +8,23 @@ let
     t3Uid = cfg.t3Uid;
     port = cfg.services.t3code.port;
 
+    scratchDisk = "/mnt/disks/disk2";
+    scratchRoot = "${scratchDisk}/t3";
+    scratchBinds = {
+        tmp = "/tmp";
+        scratch = "/home/${t3User}/.t3/scratch";
+        worktrees = "/home/${t3User}/.t3/worktrees";
+        state = "/home/${t3User}/.local/state";
+    };
+    bindPaths = lib.mapAttrsToList (name: target: "${scratchRoot}/${name}:${target}") scratchBinds;
+
+    agentRules = ../config/t3code/AGENTS.md;
+    agentRulePaths = [
+        ".claude/CLAUDE.md"
+        ".config/opencode/AGENTS.md"
+        ".gemini/GEMINI.md"
+    ];
+
     t3code = import ../lib/t3code.nix {
         inherit lib llm-agents system;
     };
@@ -92,7 +109,55 @@ in {
         map (dir: "d /home/${t3User}/${dir} 0755 ${t3User} ${t3Group} -") skillDirs
         ++ lib.concatMap (prefix:
             lib.mapAttrsToList (name: path: "L+ /home/${t3User}/${prefix}/${name} - - - - ${path}") allSkills
-        ) skillPrefixes;
+        ) skillPrefixes
+        ++ map (path: "L+ /home/${t3User}/${path} - - - - ${agentRules}") agentRulePaths;
+
+    boot.kernelModules = [ "bfq" ];
+    services.udev.extraRules = ''
+        ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+    '';
+
+    nix.daemonCPUSchedPolicy = "idle";
+    nix.daemonIOSchedClass = "idle";
+
+    systemd.slices.agents = {
+        description = "Low priority slice for coding agents";
+        sliceConfig = {
+            CPUWeight = 20;
+            IOWeight = 20;
+        };
+    };
+
+    systemd.slices."user-${toString t3Uid}" = {
+        overrideStrategy = "asDropin";
+        sliceConfig = {
+            CPUWeight = 20;
+            IOWeight = 20;
+            CPUQuota = "600%";
+            MemoryHigh = "8G";
+            MemoryMax = "12G";
+            MemorySwapMax = "1G";
+        };
+    };
+
+    systemd.services.t3-scratch-dirs = {
+        description = "Create hard disk directories for coding agents";
+        requiredBy = [ "t3code.service" "user@${toString t3Uid}.service" ];
+        before = [ "t3code.service" "user@${toString t3Uid}.service" ];
+        unitConfig.RequiresMountsFor = [ scratchDisk ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.coreutils}/bin/install -d -m 0700 -o ${t3User} -g ${t3Group} ${scratchRoot} "
+                + lib.concatMapStringsSep " " (name: "${scratchRoot}/${name}") (lib.attrNames scratchBinds);
+        };
+    };
+
+    systemd.services."user@${toString t3Uid}" = {
+        overrideStrategy = "asDropin";
+        unitConfig.RequiresMountsFor = [ scratchDisk ];
+        serviceConfig.BindPaths = bindPaths;
+    };
 
     sops.secrets."qbit/apikey" = {};
 
@@ -113,6 +178,7 @@ in {
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" "wireguard-wg-hub.service" ];
         wants = [ "network-online.target" ];
+        unitConfig.RequiresMountsFor = [ scratchDisk ];
         path = devPackages ++ [
             pkgs.bash
             pkgs.coreutils
@@ -145,9 +211,12 @@ in {
             WorkingDirectory = "/home/${t3User}";
             EnvironmentFile = config.sops.templates."t3code.env".path;
             ExecStart = "${t3code}/bin/t3 serve --host ${cfg.wireguard.serverAddress} --port ${toString port} --no-browser";
-            MemoryHigh = "12G";
-            MemoryMax = "16G";
-            CPUQuota = "1200%";
+            Slice = "agents.slice";
+            BindPaths = bindPaths;
+            MemoryHigh = "10G";
+            MemoryMax = "12G";
+            MemorySwapMax = "2G";
+            CPUQuota = "1000%";
             TasksMax = 1536;
             OOMScoreAdjust = 500;
             Restart = "on-failure";
