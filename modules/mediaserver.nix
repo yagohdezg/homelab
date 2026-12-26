@@ -5,7 +5,7 @@ let
     stack = cfg.stacks.media;
     projectName = "mediaserver";
     media = "${cfg.paths.data.cold}/media";
-    qbitImage = "localhost/qbittorrent-vuetorrent:latest";
+    qbitImage = "localhost/qbittorrent-vuetorrent:5.3.2-vt2.41.0";
     lsioEnv = { PUID = "1000"; PGID = "1000"; TZ = cfg.timezone; };
     indexerSecrets = lib.listToAttrs (map (name: {
         name = "prowlarr/indexers/${name}_apikey";
@@ -175,7 +175,7 @@ in {
                 ContainerName = "qbittorrent";
                 Network = [ "host" ];
                 UserNS = "keep-id:uid=1000,gid=1000";
-                Image = qbitImage;
+                Image = config.virtualisation.quadlet.builds."${projectName}-qbittorrent".ref;
                 Environment = { QBT_LEGAL_NOTICE = "confirm"; };
                 StopTimeout = 120;
                 Volume = [
@@ -219,7 +219,7 @@ in {
             containerConfig = {
                 ContainerName = "jellyseerr";
                 Pod = [ "${projectName}.pod" ];
-                Image = "docker.io/seerr/seerr:latest";
+                Image = "docker.io/seerr/seerr:v3.5.2";
                 Environment = { LOG_LEVEL = "info"; TZ = cfg.timezone; };
                 Volume = [ "${cfg.paths.config}/jellyseerr:/app/config" ];
             };
@@ -231,7 +231,7 @@ in {
             containerConfig = {
                 ContainerName = "prowlarr";
                 Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/prowlarr:latest";
+                Image = "lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174";
                 Environment = lsioEnv;
                 EnvironmentFile = [ config.sops.templates."prowlarr.env".path ];
                 Volume = [ "${cfg.paths.config}/prowlarr:/config" ];
@@ -244,7 +244,7 @@ in {
             containerConfig = {
                 ContainerName = "radarr";
                 Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/radarr:latest";
+                Image = "lscr.io/linuxserver/radarr:7.1.2.11103-ls332";
                 Environment = lsioEnv;
                 Volume = [
                     "${cfg.paths.config}/radarr:/config"
@@ -259,7 +259,7 @@ in {
             containerConfig = {
                 ContainerName = "sonarr";
                 Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/sonarr:latest";
+                Image = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls11";
                 Environment = lsioEnv;
                 Volume = [
                     "${cfg.paths.config}/sonarr:/config"
@@ -274,7 +274,7 @@ in {
             containerConfig = {
                 ContainerName = "sonarr-anime";
                 Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/sonarr:latest";
+                Image = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls11";
                 Environment = lsioEnv;
                 Volume = [
                     "${cfg.paths.config}/sonarr-anime:/config"
@@ -289,7 +289,7 @@ in {
             containerConfig = {
                 ContainerName = "bazarr";
                 Pod = [ "${projectName}.pod" ];
-                Image = "lscr.io/linuxserver/bazarr:latest";
+                Image = "lscr.io/linuxserver/bazarr:v1.6.3-ls378";
                 Environment = lsioEnv;
                 Volume = [
                     "${cfg.paths.config}/bazarr:/config"
@@ -304,7 +304,7 @@ in {
             containerConfig = {
                 ContainerName = "cross-seed";
                 Pod = [ "${projectName}.pod" ];
-                Image = "docker.io/crossseed/cross-seed:latest";
+                Image = "docker.io/crossseed/cross-seed:6.13.10";
                 Exec = "daemon";
                 EnvironmentFile = [ config.sops.templates."cross-seed.env".path ];
                 Volume = [
@@ -323,7 +323,7 @@ in {
                 ContainerName = "qbit-manage";
                 Pod = [ "${projectName}.pod" ];
                 User = "1000";
-                Image = "ghcr.io/stuffanthings/qbit_manage:latest";
+                Image = "ghcr.io/stuffanthings/qbit_manage:v5.0.0";
                 Environment = {
                     TZ = cfg.timezone;
                     QBT_RUN = "false";
@@ -352,7 +352,7 @@ in {
             containerConfig = {
                 ContainerName = "configarr";
                 Network = [ "host" ];
-                Image = "ghcr.io/raydak-labs/configarr:latest";
+                Image = "ghcr.io/raydak-labs/configarr:1.44.3";
                 Environment = { TZ = cfg.timezone; };
                 EnvironmentFile = [ config.sops.templates."configarr.env".path ];
                 Volume = [
