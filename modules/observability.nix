@@ -9,6 +9,15 @@ let
     grafanaDatasource = pkgs.replaceVars ../config/grafana/provisioning/datasources/prometheus.yaml {
         scrapeInterval = cfg.services.prometheus.scrapeInterval;
     };
+    grafanaDashboardsDir = "/run/user/${toString stack.uid}/grafana-dashboards";
+    syncGrafanaDashboards = pkgs.writeShellScript "sync-grafana-dashboards" ''
+        set -euo pipefail
+        ${pkgs.coreutils}/bin/mkdir -p "${grafanaDashboardsDir}"
+        ${pkgs.coreutils}/bin/chmod 0755 "${grafanaDashboardsDir}"
+        ${pkgs.coreutils}/bin/rm -f "${grafanaDashboardsDir}"/*.json
+        ${pkgs.coreutils}/bin/install -m 0644 ${../config/grafana/dashboards}/*.json "${grafanaDashboardsDir}/"
+        ${pkgs.coreutils}/bin/touch "${grafanaDashboardsDir}"/*.json
+    '';
     fail2banMetrics = pkgs.writeShellApplication {
         name = "fail2ban-metrics";
         runtimeInputs = [ pkgs.fail2ban pkgs.gnused pkgs.findutils pkgs.coreutils ];
@@ -210,14 +219,17 @@ in {
                     "${grafanaDatasource}:/etc/grafana/provisioning/datasources/prometheus.yaml:ro"
                     "${../config/grafana/provisioning/dashboards}:/etc/grafana/provisioning/dashboards:ro"
                     "${../config/grafana/provisioning/alerting}:/etc/grafana/provisioning/alerting:ro"
-                    "${../config/grafana/dashboards}:/etc/grafana/dashboards:ro"
+                    "${grafanaDashboardsDir}:/etc/grafana/dashboards:ro"
                 ];
             };
             unitConfig = {
                 Wants = [ "prometheus.service" ];
                 After = [ "prometheus.service" ];
             };
-            serviceConfig.Restart = "always";
+            serviceConfig = {
+                Restart = "always";
+                ExecStartPre = [ "${syncGrafanaDashboards}" ];
+            };
         };
     };
 }
