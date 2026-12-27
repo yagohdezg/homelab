@@ -8,8 +8,13 @@ let
     t3Uid = cfg.t3Uid;
     port = cfg.services.t3code.port;
 
-    scratchDisk = "/mnt/disks/disk2";
-    scratchRoot = "${scratchDisk}/t3";
+    scratchDisk = "/mnt/disks/ssd-scratch";
+    scratchRoot = "${scratchDisk}/t3-worktrees";
+    oldScratchRoot = "/mnt/disks/disk2/t3";
+    migratedMarker = "${scratchRoot}/.migrated-from-disk2";
+    cargoBuildDir = "${scratchRoot}/cargo-build";
+    cargoBuildMaxGB = 60;
+    sccacheDir = "${scratchRoot}/sccache";
     scratchBinds = {
         tmp = "/tmp";
         scratch = "/home/${t3User}/.t3/scratch";
@@ -24,6 +29,38 @@ let
         ".config/opencode/AGENTS.md"
         ".gemini/GEMINI.md"
     ];
+
+    cargoConfig = (pkgs.formats.toml { }).generate "cargo-config.toml" {
+        build = {
+            jobs = 3;
+            incremental = false;
+            build-dir = "${cargoBuildDir}/{workspace-path-hash}";
+            rustc-wrapper = "${pkgs.sccache}/bin/sccache";
+        };
+        profile.dev = {
+            debug = "line-tables-only";
+            package."*".debug = false;
+        };
+    };
+    ownBuildDirConfig = (pkgs.formats.toml { }).generate "cargo-own-build-dir.toml" {
+        build = {
+            build-dir = "{workspace-root}/target";
+            rustc-wrapper = "";
+        };
+    };
+    sccacheConfig = (pkgs.formats.toml { }).generate "sccache-config.toml" {
+        cache.disk = {
+            dir = sccacheDir;
+            size = 20 * 1024 * 1024 * 1024;
+        };
+    };
+
+    prepareScratch = ''
+        install -d -m 0700 -o ${t3User} -g ${t3Group} ${scratchRoot} ${cargoBuildDir} ${sccacheDir} \
+            ${lib.concatMapStringsSep " " (name: "${scratchRoot}/${name}") (lib.attrNames scratchBinds)}
+        install -d -m 0755 -o ${t3User} -g ${t3Group} ${scratchRoot}/.cargo
+        ln -sfn ${ownBuildDirConfig} ${scratchRoot}/.cargo/config.toml
+    '';
 
     t3code = import ../lib/t3code.nix {
         inherit lib llm-agents system;
@@ -110,7 +147,15 @@ in {
         ++ lib.concatMap (prefix:
             lib.mapAttrsToList (name: path: "L+ /home/${t3User}/${prefix}/${name} - - - - ${path}") allSkills
         ) skillPrefixes
-        ++ map (path: "L+ /home/${t3User}/${path} - - - - ${agentRules}") agentRulePaths;
+        ++ map (path: "L+ /home/${t3User}/${path} - - - - ${agentRules}") agentRulePaths
+        ++ [
+            "d /home/${t3User}/.cargo 0755 ${t3User} ${t3Group} -"
+            "L+ /home/${t3User}/.cargo/config.toml - - - - ${cargoConfig}"
+            "d /home/${t3User}/.config/sccache 0755 ${t3User} ${t3Group} -"
+            "L+ /home/${t3User}/.config/sccache/config - - - - ${sccacheConfig}"
+            "d /home/${t3User}/whypayfor/.cargo 0755 ${t3User} ${t3Group} -"
+            "L+ /home/${t3User}/whypayfor/.cargo/config.toml - - - - ${ownBuildDirConfig}"
+        ];
 
     boot.kernelModules = [ "bfq" ];
     services.udev.extraRules = ''
@@ -141,20 +186,67 @@ in {
     };
 
     systemd.services.t3-scratch-dirs = {
-        description = "Create hard disk directories for coding agents";
+        description = "Create scratch SSD directories for coding agents";
         requiredBy = [ "t3code.service" "user@${toString t3Uid}.service" ];
         before = [ "t3code.service" "user@${toString t3Uid}.service" ];
+        restartIfChanged = false;
         unitConfig.RequiresMountsFor = [ scratchDisk ];
+        path = [ pkgs.coreutils ];
+        script = prepareScratch;
         serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${pkgs.coreutils}/bin/install -d -m 0700 -o ${t3User} -g ${t3Group} ${scratchRoot} "
-                + lib.concatMapStringsSep " " (name: "${scratchRoot}/${name}") (lib.attrNames scratchBinds);
+        };
+    };
+
+    systemd.services.t3-scratch-migrate = {
+        description = "Move coding agent files from the hard disk to the scratch SSD";
+        requiredBy = [ "t3code.service" "user@${toString t3Uid}.service" ];
+        before = [ "t3code.service" "user@${toString t3Uid}.service" ];
+        after = [ "t3-scratch-dirs.service" ];
+        restartIfChanged = false;
+        unitConfig = {
+            RequiresMountsFor = [ scratchDisk oldScratchRoot ];
+            ConditionPathExists = "!${migratedMarker}";
+        };
+        path = [ pkgs.coreutils pkgs.rsync ];
+        script = prepareScratch + lib.concatMapStrings (name: ''
+            rsync -aHAX --no-specials --delete ${oldScratchRoot}/${name}/ ${scratchRoot}/${name}/
+        '') (lib.attrNames scratchBinds) + ''
+            touch ${migratedMarker}
+        '';
+        serviceConfig = {
+            Type = "oneshot";
+            TimeoutStartSec = "30min";
+        };
+    };
+
+    systemd.services.t3-cargo-build-trim = {
+        description = "Empty the Cargo build directories when they grow too large";
+        startAt = "Sun 06:00";
+        unitConfig.RequiresMountsFor = [ scratchDisk ];
+        path = [ pkgs.coreutils pkgs.findutils pkgs.procps ];
+        script = ''
+            used=$(du -s --block-size=1G ${cargoBuildDir} | cut -f1)
+            echo "Cargo build directories use $used GB"
+            if [ "$used" -lt ${toString cargoBuildMaxGB} ]; then
+                exit 0
+            fi
+            if pgrep -u ${t3User} -x 'cargo|rustc' >/dev/null; then
+                echo "a build is running, leaving it alone"
+                exit 0
+            fi
+            find ${cargoBuildDir} -mindepth 1 -delete
+        '';
+        serviceConfig = {
+            Type = "oneshot";
+            User = t3User;
         };
     };
 
     systemd.services."user@${toString t3Uid}" = {
         overrideStrategy = "asDropin";
+        restartIfChanged = false;
         unitConfig.RequiresMountsFor = [ scratchDisk ];
         serviceConfig.BindPaths = bindPaths;
     };
