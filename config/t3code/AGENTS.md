@@ -13,6 +13,8 @@ These paths are already on the hard disk. Use them for test databases, VM images
 - `~/.t3/worktrees`
 - `~/.local/state`
 
+`software-factories` has its own SSD, `/mnt/disks/ssd-scratch/t3-worktrees`, for worktrees, build output and its demo. Its temporary files stay in `/tmp`. That SSD also wears out, so the 100 GB limit below applies to it too. Do not use it for other projects.
+
 Everything else in `~` is on the NVMe. Keep only source code and normal package caches there.
 
 - Do heavy builds and full test runs in a worktree, not in a main checkout.
