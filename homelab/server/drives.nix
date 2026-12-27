@@ -1,8 +1,14 @@
 { config, lib, pkgs, ... }:
 
-{
+let
+    cfg = config.homelab;
+in {
     environment.systemPackages = with pkgs; [ mergerfs smartmontools ];
     services.smartd.enable = true;
+    services.fstrim = {
+        enable = true;
+        interval = "weekly";
+    };
     boot.kernelParams = [ "ahci.mobile_lpm_policy=1" ];
 
     fileSystems."/mnt/disks/disk1" = {
@@ -17,13 +23,34 @@
         options = [ "noatime" "errors=remount-ro" ];
     };
 
+    fileSystems."/mnt/disks/ssd-scratch" = {
+        device = "UUID=b38e10c6-6966-4853-95be-4ef6f31ad04a";
+        fsType = "ext4";
+        options = [ "noatime" "nofail" ];
+    };
+
+    systemd.services.ssd-scratch-dirs = {
+        description = "Create scratch directories on SSD";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" ];
+        unitConfig = {
+            RequiresMountsFor = [ "/mnt/disks/ssd-scratch" ];
+            ConditionPathIsMountPoint = "/mnt/disks/ssd-scratch";
+        };
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.coreutils}/bin/install -d -m 0700 -o ${cfg.t3User} -g ${cfg.t3Group} /mnt/disks/ssd-scratch/t3-worktrees";
+        };
+    };
+
     fileSystems."/storage" = {
         depends = [
             "/mnt/disks/disk1"
             "/mnt/disks/disk2"
         ];
         fsType = "fuse.mergerfs";
-        device = "/mnt/disks/*";
+        device = "/mnt/disks/disk1:/mnt/disks/disk2";
         options = [
             "defaults"
             "allow_other"
