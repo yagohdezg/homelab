@@ -261,6 +261,108 @@ groups:
           team: homelab
         isPaused: false
 
+      - uid: homelab-ssd-writes-high
+        title: Scratch SSD writes high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: (increase(node_disk_written_bytes_total{job="server", device=~"sd.*"}[24h]) / 1e9 * on(instance, device) group_left() node_disk_info{job="server", rotational="0"}) > 100
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [100]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: 'Over 100 GB written to the scratch SSD ({{ $labels.device }}) in 24h'
+          description: 'This SSD loses about 1% of its life per TB written. Check which builds or tests are writing to it.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
+      - uid: homelab-ssd-life-low
+        title: SSD life low
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: af606pou8bi0we
+            model:
+              editorMode: code
+              expr: smartctl_device_attribute{attribute_name="SSD_Life_Left", attribute_value_type="value"} < 50
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [50]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Error
+        for: 1h
+        annotations:
+          summary: 'SSD {{ $labels.device }} has less than 50% of its life left'
+          description: 'Plan a replacement and check what is writing to this SSD.'
+        labels:
+          severity: warning
+          team: homelab
+        isPaused: false
+
       - uid: homelab-smart-failed
         title: SMART health failed
         condition: C
