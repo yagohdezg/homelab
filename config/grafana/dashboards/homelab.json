@@ -1243,7 +1243,7 @@
     },
     {
       "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
-      "description": "Critical SMART error counters (SATA reallocated/pending/uncorrectable, NVMe media errors) and NVMe wear %.",
+      "description": "Critical SMART error counters (SATA reallocated/pending/uncorrectable, NVMe media errors) and SSD wear %.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -1313,9 +1313,18 @@
           "legendFormat": "{{device}} wear%",
           "range": false,
           "refId": "C"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "af606pou8bi0we" },
+          "editorMode": "code",
+          "expr": "100 - smartctl_device_attribute{attribute_name=\"SSD_Life_Left\",attribute_value_type=\"value\"}",
+          "instant": true,
+          "legendFormat": "{{device}} wear%",
+          "range": false,
+          "refId": "D"
         }
       ],
-      "title": "SMART Errors & NVMe Wear",
+      "title": "SMART Errors & SSD Wear",
       "type": "stat"
     },
     {
