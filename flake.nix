@@ -88,7 +88,6 @@
                     ./homelab/server/ups.nix
                     ./modules/observability.nix
                     ./modules/monitor.nix
-                    ./modules/home-assistant.nix
                     ./modules/immich.nix
                     ./modules/open-webui.nix
                     ./modules/t3code.nix

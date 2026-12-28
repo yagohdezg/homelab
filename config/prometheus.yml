@@ -49,10 +49,6 @@ scrape_configs:
         labels:
           service: 'server-podman'
           user: 'svc-obs'
-      - targets: ['localhost:9888']
-        labels:
-          service: 'server-podman'
-          user: 'svc-home'
       - targets: ['localhost:9890']
         labels:
           service: 'server-podman'
@@ -134,7 +130,6 @@ scrape_configs:
           - 'https://watch.@siteDns@'
           - 'https://requests.@siteDns@'
           - 'https://nextcloud.@siteDns@'
-          - 'https://ha.@siteDns@'
           - 'https://photos.@siteDns@'
           - 'https://office.@siteDns@'
           - 'https://finance.@siteDns@'

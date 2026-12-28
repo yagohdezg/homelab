@@ -26,7 +26,6 @@
             photos = { user = "svc-photos"; uid = 1102; subidStart = 500000; exporterPort = 9885; };
             finance = { user = "svc-finance"; uid = 1103; subidStart = 600000; exporterPort = 9886; };
             obs = { user = "svc-obs"; uid = 1104; subidStart = 700000; exporterPort = 9887; };
-            home = { user = "svc-home"; uid = 1105; subidStart = 800000; exporterPort = 9888; };
             cv = { user = "svc-cv"; uid = 1107; subidStart = 1000000; exporterPort = 9890; };
             food = { user = "svc-food"; uid = 1108; subidStart = 1100000; exporterPort = 9891; };
             romm = { user = "svc-romm"; uid = 1109; subidStart = 1200000; exporterPort = 9892; };

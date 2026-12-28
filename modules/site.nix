@@ -140,7 +140,6 @@ in {
                 '';
             };
             finance = mkUpstream 4000;
-            home-assistant = mkUpstream 5004;
             immich = mkUpstream 2283;
         };
 
@@ -194,16 +193,6 @@ in {
                         proxy_read_timeout 3600s;
                         proxy_send_timeout 3600s;
                     '';
-                };
-            };
-            "home-assistant" = {
-                serverName = "ha.${siteDns}";
-                useACMEHost = siteDns;
-                forceSSL = true;
-                locations."/auth/login_flow" = authLimited "home-assistant";
-                locations."/" = {
-                    proxyPass = "http://home-assistant";
-                    extraConfig = wsKeepalive;
                 };
             };
             "immich" = {

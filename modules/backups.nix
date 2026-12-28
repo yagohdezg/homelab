@@ -39,7 +39,6 @@ in {
             "${cfg.paths.data.hot}/open-webui"
             "${cfg.paths.data.hot}/opencloud"
             "${cfg.paths.data.hot}/grafana"
-            "${cfg.paths.config}/home-assistant"
             "${cfg.paths.config}/radarr"
             "${cfg.paths.config}/sonarr"
             "${cfg.paths.config}/sonarr-anime"
@@ -55,7 +54,6 @@ in {
         exclude = [
             "${cfg.paths.data.hot}/open-webui/webui.db*"
             "${cfg.paths.data.hot}/grafana/grafana.db*"
-            "${cfg.paths.config}/home-assistant/home-assistant_v2.db*"
             "**/logs/**"
             "**/Backups/**"
             "**/MediaCover/**"
@@ -78,10 +76,6 @@ in {
             if [ -f "${cfg.paths.data.hot}/grafana/grafana.db" ]; then
                 ${pkgs.sqlite}/bin/sqlite3 "${cfg.paths.data.hot}/grafana/grafana.db" \
                     ".backup '${dumpsDir}/grafana.db'"
-            fi
-            if [ -f "${cfg.paths.config}/home-assistant/home-assistant_v2.db" ]; then
-                ${pkgs.sqlite}/bin/sqlite3 "${cfg.paths.config}/home-assistant/home-assistant_v2.db" \
-                    ".backup '${dumpsDir}/home-assistant_v2.db'"
             fi
         '';
 
