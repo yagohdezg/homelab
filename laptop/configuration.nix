@@ -86,8 +86,10 @@
         gh
         ghostty
         keepassxc
-        nextcloud-client
         obsidian
+        opencloud-desktop
+        opencloud-desktop-shell-integration-dolphin
+        opencloud-desktop-shell-integration-resources
         opencode
         sops
         spotify

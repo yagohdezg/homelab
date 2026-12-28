@@ -39,6 +39,11 @@
         nix-direnv.enable = true;
     };
 
+    programs.hex = {
+        enable = true;
+        autostart = true;
+    };
+
     programs.bash = {
         enable = true;
         initExtra = ''

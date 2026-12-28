@@ -28,6 +28,12 @@
         darkline.url = "github:anomalyco/darkline/v1.8.1";
         darkline.inputs.nixpkgs.follows = "nixpkgs";
 
+        hex = {
+            url = "github:anomalyco/hex";
+            inputs.nixpkgs.follows = "nixpkgs";
+            inputs.home-manager.follows = "home-manager";
+        };
+
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
         janestreet-agent-skills = { url = "github:janestreet/agent_skills"; flake = false; };
 
@@ -37,7 +43,7 @@
         };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, rust-skills, janestreet-agent-skills, private, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, hex, rust-skills, janestreet-agent-skills, private, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = "${private}/secrets.yaml";
@@ -155,7 +161,10 @@
                         home-manager.useUserPackages = true;
                         home-manager.backupFileExtension = "hm-backup";
                         home-manager.extraSpecialArgs = { inherit skillSources; };
-                        home-manager.sharedModules = [ plasma-manager.homeModules.plasma-manager ];
+                        home-manager.sharedModules = [
+                            plasma-manager.homeModules.plasma-manager
+                            hex.homeManagerModules.hex
+                        ];
                         home-manager.users.yagohdezg = import ./laptop/home.nix;
                     }
                 ];

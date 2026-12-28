@@ -138,6 +138,29 @@
         "type": "github"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798182897,
+        "narHash": "sha256-UiCWSWiuSYqnj3pAtXTIEgybtI1oXAYrRUoBT17yI8o=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "2cb754abc88a0674b566f0a18558f5b4a7d7c710",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "repo": "hex",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -392,6 +415,7 @@
     "root": {
       "inputs": {
         "darkline": "darkline",
+        "hex": "hex",
         "home-manager": "home-manager",
         "janestreet-agent-skills": "janestreet-agent-skills",
         "llm-agents": "llm-agents",
