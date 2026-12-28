@@ -14,6 +14,7 @@
     xdg.mimeApps = {
         enable = true;
         defaultApplications = {
+            "application/pdf" = "anomaly.darkline.desktop";
             "text/html" = "firefox.desktop";
             "application/xhtml+xml" = "firefox.desktop";
             "x-scheme-handler/http" = "firefox.desktop";

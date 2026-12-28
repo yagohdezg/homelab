@@ -29,6 +29,27 @@
         "type": "github"
       }
     },
+    "darkline": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798481372,
+        "narHash": "sha256-XHSJwBKZnl2nxjjsBI1HR4tKySZ03Q1YRN0eYpSEO0E=",
+        "owner": "anomalyco",
+        "repo": "darkline",
+        "rev": "5e0d244b58d4ea53ef080b9ea31a43941eb5ba4f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "ref": "v1.8.1",
+        "repo": "darkline",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "locked": {
         "lastModified": 1761640442,
@@ -370,6 +391,7 @@
     },
     "root": {
       "inputs": {
+        "darkline": "darkline",
         "home-manager": "home-manager",
         "janestreet-agent-skills": "janestreet-agent-skills",
         "llm-agents": "llm-agents",

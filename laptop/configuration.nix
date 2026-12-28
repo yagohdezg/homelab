@@ -78,6 +78,8 @@
         age
         antigravity-cli   # the `agy` CLI, via the llm-agents flake input
         claude-code
+        crypt
+        darkline
         discord
         firefox
         git
