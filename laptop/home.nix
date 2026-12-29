@@ -120,6 +120,15 @@
     programs.plasma = {
         enable = true;
 
+        input.touchpads = [
+            {
+                name = "SYNA32EB:00 06CB:CEE7 Touchpad";
+                vendorId = "06cb";
+                productId = "cee7";
+                disableWhileTyping = false;
+            }
+        ];
+
         panels = [
             {
                 location = "bottom";
