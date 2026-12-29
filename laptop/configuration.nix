@@ -77,6 +77,7 @@
     environment.systemPackages = with pkgs; [
         age
         antigravity-cli   # the `agy` CLI, via the llm-agents flake input
+        antigravity-hub
         claude-code
         crypt
         darkline

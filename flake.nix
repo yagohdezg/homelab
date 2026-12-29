@@ -154,6 +154,7 @@
                                     };
                                 in {
                                     antigravity-cli = llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-cli;
+                                    antigravity-hub = llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-hub;
                                     claude-code = llm-agents.packages.${final.stdenv.hostPlatform.system}.claude-code;
                                     opencode = llm-agents.packages.${final.stdenv.hostPlatform.system}.opencode;
                                     crypt = final.callPackage ./lib/crypt.nix { };
