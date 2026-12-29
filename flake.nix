@@ -34,6 +34,7 @@
             inputs.home-manager.follows = "home-manager";
         };
 
+        passt = { url = "git+https://passt.top/passt?ref=refs/tags/2026_12_23.4f22a85"; flake = false; };
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
         janestreet-agent-skills = { url = "github:janestreet/agent_skills"; flake = false; };
 
@@ -43,7 +44,7 @@
         };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, hex, rust-skills, janestreet-agent-skills, private, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, hex, passt, rust-skills, janestreet-agent-skills, private, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = "${private}/secrets.yaml";
@@ -83,6 +84,13 @@
                     ./config.nix
                     "${private}/private.nix"
                     ./homelab/server/configuration.nix
+                    {
+                        nixpkgs.overlays = [
+                            (final: prev: {
+                                passt = prev.passt.overrideAttrs { version = "2026_12_23.4f22a85"; src = passt; };
+                            })
+                        ];
+                    }
                     ./homelab/server/hardware-configuration.nix
                     quadlet-nix.nixosModules.default
                     ./modules/storage.nix

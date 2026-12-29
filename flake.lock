@@ -354,6 +354,23 @@
         "type": "github"
       }
     },
+    "passt": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798064240,
+        "narHash": "sha256-rTLOvhUM5tRnx4G5dIoVbT/GgjeSlBPUGKdOoF+oGao=",
+        "ref": "refs/tags/2026_12_23.4f22a85",
+        "rev": "4f22a85ab0d9559f92943775f746329f5b919867",
+        "revCount": 2638,
+        "type": "git",
+        "url": "https://passt.top/passt"
+      },
+      "original": {
+        "ref": "refs/tags/2026_12_23.4f22a85",
+        "type": "git",
+        "url": "https://passt.top/passt"
+      }
+    },
     "plasma-manager": {
       "inputs": {
         "home-manager": [
@@ -423,6 +440,7 @@
         "nixos-vscode-server": "nixos-vscode-server",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_3",
+        "passt": "passt",
         "plasma-manager": "plasma-manager",
         "private": "private",
         "quadlet-nix": "quadlet-nix",
