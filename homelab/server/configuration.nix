@@ -3,6 +3,18 @@
 {
     system.stateVersion = "24.11";
 
+    nixpkgs.overlays = [
+        (final: prev: {
+            passt = if lib.versionAtLeast prev.passt.version "2026_12_23" then prev.passt else prev.passt.overrideAttrs (finalAttrs: _: {
+                version = "2026_12_23.4f22a85";
+                src = final.fetchurl {
+                    url = "https://passt.top/passt/snapshot/passt-${finalAttrs.version}.tar.gz";
+                    hash = "sha256-spgtD4bB6wAs3Hd3aOMttJW+K+gHru2GNmkvuieIjic=";
+                };
+            });
+        })
+    ];
+
     boot.loader.systemd-boot = {
         enable = true;
         configurationLimit = 5;
