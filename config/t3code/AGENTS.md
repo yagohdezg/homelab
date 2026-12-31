@@ -37,5 +37,5 @@ Both SSDs wear out, and the scratch SSD is small (220 GB). Write as little as yo
 
 ## Sharing the machine
 
-- Run at most two heavy jobs at once, counting the ones your subagents start.
+- Run at most two heavy jobs (compiles, test suites, containers) at once, counting the ones your subagents start. More subagents may run in parallel when their builds/tests are serialized (e.g. with `flock`) or lightweight (such as Blood packages).
 - Avoid starting heavy jobs between 00:30 and 05:30. Backups run then.
