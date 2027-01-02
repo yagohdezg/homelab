@@ -181,6 +181,22 @@
         "type": "github"
       }
     },
+    "impeccable": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798863115,
+        "narHash": "sha256-VU+Fx5mSBa/Qi0h1qJAKyweNT/GNkZ+SpqxMus7X7ec=",
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "rev": "a4c486206b5f17c7aab885bc314046352c62877a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "type": "github"
+      }
+    },
     "janestreet-agent-skills": {
       "flake": false,
       "locked": {
@@ -434,6 +450,7 @@
         "darkline": "darkline",
         "hex": "hex",
         "home-manager": "home-manager",
+        "impeccable": "impeccable",
         "janestreet-agent-skills": "janestreet-agent-skills",
         "llm-agents": "llm-agents",
         "nixos-apple-silicon": "nixos-apple-silicon",

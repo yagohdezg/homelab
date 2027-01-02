@@ -37,6 +37,7 @@
         passt = { url = "git+https://passt.top/passt?ref=refs/tags/2026_12_23.4f22a85"; flake = false; };
         rust-skills = { url = "github:leonardomso/rust-skills"; flake = false; };
         janestreet-agent-skills = { url = "github:janestreet/agent_skills"; flake = false; };
+        impeccable = { url = "github:pbakaus/impeccable"; flake = false; };
 
         private = {
             url = "git+ssh://git@github.com/yagohdezg/homelab-secrets.git";
@@ -44,7 +45,7 @@
         };
     };
 
-    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, hex, passt, rust-skills, janestreet-agent-skills, private, ... }:
+    outputs = { self, nixpkgs, sops-nix, nixos-apple-silicon, nixos-wsl, home-manager, plasma-manager, nixos-vscode-server, quadlet-nix, llm-agents, darkline, hex, passt, rust-skills, janestreet-agent-skills, impeccable, private, ... }:
     let
         sopsModule = ({ ... }: {
             sops.defaultSopsFile = "${private}/secrets.yaml";
@@ -54,6 +55,7 @@
         skillSources = {
             inherit rust-skills;
             socratic-tutor = "${janestreet-agent-skills}/socratic-tutor";
+            impeccable = "${impeccable}/.claude/skills/impeccable";
         };
     in {
         nixosConfigurations = {
